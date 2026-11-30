@@ -5,6 +5,8 @@ import {
     formatD20Selection,
     normalizeD20RollMode,
     rollD20,
+    rollDie,
+    selectDieRoll,
     selectD20Roll
 } from "../.test-dist/dice/roll-selection.js";
 
@@ -22,16 +24,34 @@ test("disadvantage selects the lower d20", () => {
     assert.equal(selectD20Roll("disadvantage", 7, 16).selected, 7);
 });
 
-test("emphasis selects the d20 furthest from ten", () => {
+test("Emphasis is symmetric, cancels opposing faces, and keeps identical faces", () => {
     assert.equal(selectD20Roll("emphasis", 4, 13).selected, 4);
-    assert.equal(selectD20Roll("emphasis", 19, 2).selected, 19);
+    assert.equal(selectD20Roll("emphasis", 7, 13).selected, 7);
+    assert.equal(selectD20Roll("emphasis", 19, 2), null);
+    assert.equal(selectD20Roll("emphasis", 1, 20), null);
+    assert.equal(selectD20Roll("emphasis", 7, 7).selected, 7);
+    for (const sides of [4, 6, 9, 20, 100]) {
+        for (let x = 1; x <= sides; x++) {
+            const y = sides + 1 - x;
+            const result = selectDieRoll("emphasis", sides, x, y);
+            if (x === y) assert.equal(result.selected, x);
+            else assert.equal(result, null);
+        }
+    }
+    assert.equal(selectDieRoll("emphasis", 10, 3, 9).selected, 9);
+    assert.equal(selectDieRoll("emphasis", 10, 9, 3).selected, 9);
+    assert.throws(() => selectDieRoll("emphasis", 6, 1, 7), RangeError);
 });
 
-test("emphasis preserves an equal-distance tie explicitly", () => {
-    const result = selectD20Roll("emphasis", 7, 13);
+test("ordinary Emphasis rerolls both dice until a valid selection and records cancellations", () => {
+    const dice = [1, 20, 7, 14, 7, 7];
+    const result = rollD20("emphasis", () => dice.shift());
     assert.equal(result.selected, 7);
-    assert.equal(result.tied, true);
-    assert.match(formatD20Selection(result), /selection tie/);
+    assert.deepEqual(result.cancelledPairs, [[1, 20], [7, 14]]);
+    assert.deepEqual(result.rolls, [7, 7]);
+    assert.match(formatD20Selection(result), /cancelled/);
+    const d6 = [2, 5, 1, 2];
+    assert.equal(rollDie("emphasis", 6, () => d6.shift()).selected, 1);
 });
 
 test("normal rolls once while special modes roll twice", () => {
