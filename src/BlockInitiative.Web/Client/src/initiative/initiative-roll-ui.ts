@@ -296,14 +296,6 @@ function applyOneRollToGroup(group: HTMLElement, selection: D20RollSelection): v
     const members = Array.from(group.querySelectorAll<HTMLElement>("[data-role='group-members'] .bi-entry[data-id]"));
     if (!members.length) return;
 
-    if (requiresManualEmphasisSelection(selection)) {
-        for (const member of members) {
-            markManualEmphasisSelection(member, selection);
-        }
-        refreshGroupSummary(group, "average");
-        return;
-    }
-
     const modifiers = members.map(initiativeModifier);
     if (modifiers.some(modifier => modifier === null)) return;
 
@@ -334,11 +326,6 @@ function rollCombatant(card: HTMLElement): void {
     if (modifier === null) return;
 
     const selection = rollD20(readCombatantRollMode(card));
-    if (requiresManualEmphasisSelection(selection)) {
-        markManualEmphasisSelection(card, selection);
-        return;
-    }
-
     const total = selection.selected + modifier;
     initiative.value = formatNumber(total);
     initiative.dispatchEvent(new Event("input", { bubbles: true }));
@@ -347,34 +334,6 @@ function rollCombatant(card: HTMLElement): void {
         setTextIfChanged(
             audit,
             `${formatD20Selection(selection)} ${formatModifier(modifier)} = ${formatNumber(total)}`);
-    }
-}
-
-function requiresManualEmphasisSelection(selection: D20RollSelection): boolean {
-    return selection.tied && selection.rolls[0] !== selection.rolls[1];
-}
-
-// Different dice can tie under Emphasis's distance-from-ten rule.
-// Do not choose silently; require the DM to resolve the selection.
-function markManualEmphasisSelection(
-    card: HTMLElement,
-    selection: D20RollSelection
-): void {
-    const initiative =
-        card.querySelector<HTMLInputElement>(
-            "[data-field='initiative']");
-    if (initiative) {
-        initiative.value = "";
-        initiative.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-
-    const audit =
-        card.querySelector<HTMLElement>(
-            "[data-role='roll-audit']");
-    if (audit) {
-        setTextIfChanged(
-            audit,
-            `${formatD20Selection(selection)} · choose the Emphasis result manually`);
     }
 }
 
