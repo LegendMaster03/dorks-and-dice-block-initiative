@@ -50,12 +50,12 @@ internal abstract class InitiativeModeStrategy
 
     protected static TurnBlock CreateTurnBlock(
         int zeroBasedIndex,
-        string allianceId,
+        string groupId,
         TurnBlockType blockType,
         IEnumerable<string> memberIds)
         => TurnBlockFactory.Create(
             $"block-{zeroBasedIndex + 1}",
-            allianceId,
+            groupId,
             blockType,
             memberIds);
 }

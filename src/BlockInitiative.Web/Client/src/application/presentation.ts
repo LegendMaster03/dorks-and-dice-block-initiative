@@ -28,12 +28,12 @@ export function createBadge(
 }
 
 export function createBlockBadges(
-    allianceId: string,
+    groupId: string,
     blockType: TurnBlockType
 ): HTMLElement {
     const container = document.createElement("div");
     container.className = "bi-badges";
-    container.append(createBadge(friendlyAlliance(allianceId)));
+    container.append(createBadge(friendlyAlliance(groupId)));
 
     if (blockType === "kaiju") {
         container.append(createBadge("Kaiju", true));

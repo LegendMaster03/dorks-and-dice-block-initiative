@@ -8,7 +8,7 @@ namespace BlockInitiative.Core.Initiative;
 public sealed record CombatantInitiative(
     string Id,
     string Name,
-    string AllianceId,
+    string GroupId,
     decimal InitiativeTotal,
     decimal? InitiativeModifier = null,
     string? ControllerId = null,
@@ -34,5 +34,5 @@ public sealed record InitiativeIssue(
 public sealed record CyclicMergePlan(
     string TopBlockId,
     string BottomBlockId,
-    string AllianceId,
+    string GroupId,
     TurnBlockType BlockType);

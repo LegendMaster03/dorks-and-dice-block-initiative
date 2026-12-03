@@ -58,7 +58,7 @@ export function syncLegendaryActionState(
     card: HTMLElement,
     combatant: PreviewCombatant
 ): void {
-    if (combatant.allianceId === "players") {
+    if (combatant.groupId === "players") {
         removeEncounterCardState(card, "legendary");
         return;
     }

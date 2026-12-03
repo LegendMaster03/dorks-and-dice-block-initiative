@@ -15,7 +15,7 @@ export type TacticalGroupInitiativeMode = "individual" | "average" | "shared";
 export interface InitiativeCombatantInput {
     id: string;
     name: string;
-    allianceId: string;
+    groupId: string;
     initiativeTotal: number;
     initiativeModifier: number | null;
     controllerId: string | null;
@@ -44,7 +44,7 @@ export interface InitiativeCombatantPreview extends InitiativeCombatantInput {
 
 export interface InitiativeBlockPreview {
     id: string;
-    allianceId: string;
+    groupId: string;
     blockType: TurnBlockType;
     memberIds: string[];
     memberOrder: string[];
@@ -55,7 +55,7 @@ export interface InitiativeBlockPreview {
 export interface CyclicMergePreview {
     topBlockId: string;
     bottomBlockId: string;
-    allianceId: string;
+    groupId: string;
     blockType: TurnBlockType;
 }
 

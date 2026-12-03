@@ -121,7 +121,7 @@ public sealed class StandardInitiativeModeTests
     private static CombatantInitiative C(
         string id,
         string name,
-        string allianceId,
+        string groupId,
         decimal initiative)
-        => new(id, name, allianceId, initiative);
+        => new(id, name, groupId, initiative);
 }

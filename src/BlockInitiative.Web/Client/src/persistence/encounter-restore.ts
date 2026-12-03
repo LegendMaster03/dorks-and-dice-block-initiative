@@ -1099,7 +1099,7 @@ function restoreRunnerValues(
 
     for (const combatant of ordered.filter(
         combatant =>
-            combatant.allianceId !== "players"
+            combatant.groupId !== "players"
             && combatant.blockType === "standard")) {
         const hp = saved.standard[combatant.id];
         const card = runnerCard(root, combatant.id);

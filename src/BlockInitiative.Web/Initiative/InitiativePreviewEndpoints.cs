@@ -123,7 +123,7 @@ public static class InitiativePreviewEndpoints
             .Select(combatant => new CombatantInitiative(
                 combatant.Id,
                 combatant.Name,
-                combatant.AllianceId,
+                combatant.GroupId,
                 NumericInputLimits.RequiredDecimal(
                     combatant.InitiativeTotal,
                     "Initiative",
@@ -144,7 +144,7 @@ public static class InitiativePreviewEndpoints
             layout.Placements.Select(placement => new InitiativeCombatantPreview(
                 placement.Combatant.Id,
                 placement.Combatant.Name,
-                placement.Combatant.AllianceId,
+                placement.Combatant.GroupId,
                 placement.Combatant.InitiativeTotal,
                 placement.EffectiveInitiative,
                 placement.Combatant.InitiativeModifier,
@@ -157,7 +157,7 @@ public static class InitiativePreviewEndpoints
                 : new CyclicMergePreview(
                     layout.CyclicMerge.TopBlockId,
                     layout.CyclicMerge.BottomBlockId,
-                    layout.CyclicMerge.AllianceId,
+                    layout.CyclicMerge.GroupId,
                     FormatBlockType(layout.CyclicMerge.BlockType)),
             layout.Issues.Select(issue => new InitiativeIssuePreview(
                 issue.Code.ToString(),
@@ -169,7 +169,7 @@ public static class InitiativePreviewEndpoints
     private static InitiativeBlockPreview ToBlockPreview(TurnBlock block)
         => new(
             block.Id,
-            block.AllianceId,
+            block.GroupId,
             FormatBlockType(block.BlockType),
             block.MemberIds,
             block.MemberOrder,
@@ -266,7 +266,7 @@ public sealed record InitiativeTurnStateRequest(
 public sealed record InitiativeCombatantRequest(
     string Id,
     string Name,
-    string AllianceId,
+    string GroupId,
     JsonElement InitiativeTotal,
     JsonElement? InitiativeModifier = null,
     string? ControllerId = null,
@@ -302,7 +302,7 @@ public sealed record TurnAdvancePreview(
 public sealed record InitiativeCombatantPreview(
     string Id,
     string Name,
-    string AllianceId,
+    string GroupId,
     decimal InitiativeTotal,
     decimal EffectiveInitiative,
     decimal? InitiativeModifier,
@@ -312,7 +312,7 @@ public sealed record InitiativeCombatantPreview(
 
 public sealed record InitiativeBlockPreview(
     string Id,
-    string AllianceId,
+    string GroupId,
     string BlockType,
     IReadOnlyList<string> MemberIds,
     IReadOnlyList<string> MemberOrder,
@@ -322,7 +322,7 @@ public sealed record InitiativeBlockPreview(
 public sealed record CyclicMergePreview(
     string TopBlockId,
     string BottomBlockId,
-    string AllianceId,
+    string GroupId,
     string BlockType);
 
 public sealed record InitiativeIssuePreview(

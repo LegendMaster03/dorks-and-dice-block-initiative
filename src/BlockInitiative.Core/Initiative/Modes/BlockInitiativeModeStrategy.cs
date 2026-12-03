@@ -22,23 +22,23 @@ internal sealed class BlockInitiativeModeStrategy : InitiativeModeStrategy
 
         var blocks = new List<TurnBlock>();
         var memberIds = new List<string>();
-        var allianceId = orderedPlacements[0].Combatant.AllianceId;
+        var groupId = orderedPlacements[0].Combatant.GroupId;
         var blockType = orderedPlacements[0].Combatant.BlockType;
 
         foreach (var placement in orderedPlacements)
         {
             if (!string.Equals(
-                    allianceId,
-                    placement.Combatant.AllianceId,
+                    groupId,
+                    placement.Combatant.GroupId,
                     StringComparison.Ordinal))
             {
                 blocks.Add(CreateTurnBlock(
                     blocks.Count,
-                    allianceId,
+                    groupId,
                     blockType,
                     memberIds));
                 memberIds = new List<string>();
-                allianceId = placement.Combatant.AllianceId;
+                groupId = placement.Combatant.GroupId;
                 blockType = placement.Combatant.BlockType;
             }
             else
@@ -53,7 +53,7 @@ internal sealed class BlockInitiativeModeStrategy : InitiativeModeStrategy
 
         blocks.Add(CreateTurnBlock(
             blocks.Count,
-            allianceId,
+            groupId,
             blockType,
             memberIds));
 
@@ -70,7 +70,7 @@ internal sealed class BlockInitiativeModeStrategy : InitiativeModeStrategy
 
         var top = blocks[0];
         var bottom = blocks[^1];
-        if (!string.Equals(top.AllianceId, bottom.AllianceId, StringComparison.Ordinal))
+        if (!string.Equals(top.GroupId, bottom.GroupId, StringComparison.Ordinal))
         {
             return null;
         }
@@ -78,7 +78,7 @@ internal sealed class BlockInitiativeModeStrategy : InitiativeModeStrategy
         return new CyclicMergePlan(
             top.Id,
             bottom.Id,
-            top.AllianceId,
+            top.GroupId,
             TurnBlockFactory.CombineTypes(top.BlockType, bottom.BlockType));
     }
 
@@ -86,7 +86,7 @@ internal sealed class BlockInitiativeModeStrategy : InitiativeModeStrategy
         IReadOnlyList<InitiativePlacement> tiedPlacements,
         TacticalGroupInitiativeMode tacticalGroupMode)
         => tiedPlacements
-            .Select(placement => placement.Combatant.AllianceId)
+            .Select(placement => placement.Combatant.GroupId)
             .Distinct(StringComparer.Ordinal)
             .Skip(1)
             .Any();

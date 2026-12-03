@@ -85,7 +85,7 @@ public sealed class TacticalGroupInitiativeTests
         tacticalGroupMode: TacticalGroupInitiativeMode.AverageMemberRolls);
 
         var block = Assert.Single(layout.Blocks);
-        Assert.Equal("enemies", block.AllianceId);
+        Assert.Equal("enemies", block.GroupId);
         Assert.Equal(TurnBlockType.Mixed, block.BlockType);
         Assert.Equal(new[] { "goblin-1", "goblin-2", "kaiju", "orc-1" }, block.MemberIds);
     }
