@@ -133,11 +133,11 @@ The runtime bootstrap is deferred by one browser task because `api.ts` is evalua
 
 The design document distinguishes underlying initiative facts from derived block/round state. The implementation preserves that distinction. Raw initiative values must not be rewritten merely because a controller, block order, or DM override changes how a turn is presented.
 
-## Alliances and block modules
+## Combat Groups and block modules
 
-Alliance and turn-block type are separate concepts.
+Combat Group membership and turn-block type are separate concepts.
 
-An alliance identifies which combatants are allied for initiative grouping and encounter logic. A block type identifies the rules module represented by a derived turn.
+A Combat Group (`GroupId`, serialized as `groupId`) identifies combatants grouped together for initiative and encounter logic. Alliances between distinct groups do not by themselves merge blocks. This identifier is distinct from `TacticalGroupId`, which supports shared or averaged initiative calculations. A block type identifies the rules module represented by a derived turn.
 
 The Core models that distinction structurally:
 
@@ -148,7 +148,7 @@ TurnBlock (abstract core)
 └── MixedTurnBlock
 ```
 
-`TurnBlock` owns the invariants shared by every turn: identity, alliance, membership, tactical member order, merge provenance, and same-side merge validation. Each concrete block module lives in its own file under `Initiative/Blocks` and identifies the ruleset for that turn. `TurnBlockFactory` is the single mapping from `TurnBlockType` to a concrete module, so adding another block kind does not require scattered construction switches.
+`TurnBlock` owns the invariants shared by every turn: identity, Combat Group membership, tactical member order, merge provenance, and same-side merge validation. Each concrete block module lives in its own file under `Initiative/Blocks` and identifies the ruleset for that turn. `TurnBlockFactory` is the single mapping from `TurnBlockType` to a concrete module, so adding another block kind does not require scattered construction switches.
 
 `MixedTurnBlock` is derived only when a contiguous allied turn or cyclic merge combines different block modules. It is not valid as a raw combatant type.
 
@@ -174,7 +174,7 @@ Tactical-group calculation follows the same boundary. `TacticalGroupRules` owns 
 
 ## Encounter UX boundary
 
-The normal manual workflow should expose only the information needed to establish an encounter: combatant name, side, and initiative result. Common sides are represented as separate Player and Enemy entry areas rather than requiring the DM to interpret an alliance field on every row.
+The normal manual workflow should expose only the information needed to establish an encounter: combatant name, side, and initiative result. Common sides are represented as separate Player and Enemy entry areas rather than requiring the DM to interpret a Combat Group field on every row.
 
 Options that change calculation behavior, such as controller initiative and special block type, belong under advanced options. Raw metadata that is retained but does not currently change block construction, such as initiative modifier and tactical-group label, must be identified as metadata rather than presented as active mechanics.
 

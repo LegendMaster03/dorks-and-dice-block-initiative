@@ -11,13 +11,13 @@ public abstract class TurnBlock
 {
     protected TurnBlock(
         string id,
-        string allianceId,
+        string groupId,
         IEnumerable<string> memberIds,
         IEnumerable<string>? memberOrder = null,
         IEnumerable<string>? sourceBlockIds = null)
     {
         Id = id;
-        AllianceId = allianceId;
+        GroupId = groupId;
         MemberIds = memberIds.ToArray();
         MemberOrder = (memberOrder ?? MemberIds).ToArray();
         SourceBlockIds = (sourceBlockIds ?? new[] { id }).ToArray();
@@ -27,7 +27,7 @@ public abstract class TurnBlock
 
     public string Id { get; }
 
-    public string AllianceId { get; }
+    public string GroupId { get; }
 
     /// <summary>
     /// Identifies the concrete rules module represented by this turn.
@@ -55,7 +55,7 @@ public abstract class TurnBlock
 
     internal TurnBlock MergeWith(TurnBlock other)
     {
-        if (!string.Equals(AllianceId, other.AllianceId, StringComparison.Ordinal))
+        if (!string.Equals(GroupId, other.GroupId, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
                 "Only turn blocks belonging to the same side can be merged.");
@@ -63,7 +63,7 @@ public abstract class TurnBlock
 
         return TurnBlockFactory.Create(
             Id,
-            AllianceId,
+            GroupId,
             TurnBlockFactory.CombineTypes(BlockType, other.BlockType),
             MemberIds.Concat(other.MemberIds),
             MemberOrder.Concat(other.MemberOrder),

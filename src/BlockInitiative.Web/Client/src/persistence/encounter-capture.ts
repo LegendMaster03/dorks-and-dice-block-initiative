@@ -318,7 +318,7 @@ function captureRunnerCombat(
 
     for (const combatant of ordered.filter(
         combatant =>
-            combatant.allianceId !== "players"
+            combatant.groupId !== "players"
             && combatant.blockType === "standard")) {
         const card = runnerCard(root, combatant.id);
         if (!card) continue;

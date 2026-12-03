@@ -41,13 +41,13 @@ public sealed class InitiativePreviewEndpointTests : IClassFixture<WebApplicatio
                 {
                   "id": "p",
                   "name": "Player",
-                  "allianceId": "players",
+                  "groupId": "players",
                   "initiativeTotal": 999999999999999999999999999999999999999999999999999999999999
                 },
                 {
                   "id": "e",
                   "name": "Enemy",
-                  "allianceId": "enemies",
+                  "groupId": "enemies",
                   "initiativeTotal": 10
                 }
               ]
@@ -135,7 +135,7 @@ public sealed class InitiativePreviewEndpointTests : IClassFixture<WebApplicatio
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var block = Assert.Single(blocks);
-        Assert.Equal("enemies", block.GetProperty("allianceId").GetString());
+        Assert.Equal("enemies", block.GetProperty("groupId").GetString());
         Assert.Equal("mixed", block.GetProperty("blockType").GetString());
         Assert.Equal("kaiju", ordered.Single(item => item.GetProperty("id").GetString() == "kaiju").GetProperty("blockType").GetString());
     }
@@ -259,14 +259,14 @@ public sealed class InitiativePreviewEndpointTests : IClassFixture<WebApplicatio
     private static object Combatant(
         string id,
         string name,
-        string allianceId,
+        string groupId,
         decimal initiativeTotal,
         string? blockType = null)
         => new
         {
             id,
             name,
-            allianceId,
+            groupId,
             initiativeTotal,
             initiativeModifier = (decimal?)null,
             controllerId = (string?)null,

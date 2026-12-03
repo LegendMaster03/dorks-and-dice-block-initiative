@@ -54,7 +54,7 @@ public sealed class InitiativeEngineTests
         Assert.NotNull(layout.CyclicMerge);
         Assert.Equal("block-1", layout.CyclicMerge!.TopBlockId);
         Assert.Equal("block-3", layout.CyclicMerge.BottomBlockId);
-        Assert.Equal("players", layout.CyclicMerge.AllianceId);
+        Assert.Equal("players", layout.CyclicMerge.GroupId);
         Assert.Equal(TurnBlockType.Standard, layout.CyclicMerge.BlockType);
     }
 
@@ -197,7 +197,7 @@ public sealed class InitiativeEngineTests
         });
 
         var block = Assert.Single(layout.Blocks);
-        Assert.Equal("enemies", block.AllianceId);
+        Assert.Equal("enemies", block.GroupId);
         Assert.Equal(TurnBlockType.Mixed, block.BlockType);
         Assert.Equal(new[] { "enemy-a", "kaiju", "enemy-b" }, block.MemberIds);
     }
@@ -213,7 +213,7 @@ public sealed class InitiativeEngineTests
         });
 
         Assert.NotNull(layout.CyclicMerge);
-        Assert.Equal("enemies", layout.CyclicMerge!.AllianceId);
+        Assert.Equal("enemies", layout.CyclicMerge!.GroupId);
         Assert.Equal(TurnBlockType.Mixed, layout.CyclicMerge.BlockType);
     }
 

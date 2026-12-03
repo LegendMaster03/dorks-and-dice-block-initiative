@@ -17,7 +17,7 @@ internal sealed class StandardInitiativeModeStrategy : InitiativeModeStrategy
         => orderedPlacements
             .Select((placement, index) => CreateTurnBlock(
                 index,
-                placement.Combatant.AllianceId,
+                placement.Combatant.GroupId,
                 placement.Combatant.BlockType,
                 new[] { placement.Combatant.Id }))
             .ToArray();

@@ -88,7 +88,7 @@ export function syncStandardCombatState(
     isActive: boolean
 ): void {
     const usesStandardHealth =
-        combatant.allianceId !== "players"
+        combatant.groupId !== "players"
         && combatant.blockType === "standard";
 
     if (!usesStandardHealth) {

@@ -264,7 +264,7 @@ export class RosterController {
                 this.field<HTMLInputElement>(
                     card,
                     "name").value.trim();
-            const allianceId =
+            const groupId =
                 this.alliance(card);
             const group =
                 card.closest<HTMLElement>(
@@ -292,7 +292,7 @@ export class RosterController {
                 throw new Error(
                     `Combatant ${index + 1} needs a name.`);
             }
-            if (!allianceId) {
+            if (!groupId) {
                 throw new Error(
                     `${name} needs a side.`);
             }
@@ -322,7 +322,7 @@ export class RosterController {
             return {
                 id: card.dataset.id!,
                 name,
-                allianceId,
+                groupId,
                 initiativeTotal,
                 initiativeModifier,
                 controllerId:
@@ -384,20 +384,20 @@ export class RosterController {
     }
 
     private addCombatant(
-        allianceId: string,
+        groupId: string,
         blockType: CombatantBlockType = "standard",
         focus = true,
         target?: HTMLElement
     ): HTMLElement {
         const custom =
-            allianceId !== "players"
-            && allianceId !== "enemies";
+            groupId !== "players"
+            && groupId !== "enemies";
         const destination =
             target
             ?? (
-                allianceId === "players"
+                groupId === "players"
                     ? this.players
-                    : allianceId === "enemies"
+                    : groupId === "enemies"
                         ? this.kaijuList
                         : this.others
             );
@@ -405,11 +405,11 @@ export class RosterController {
         const card = document.createElement("article");
         card.className = "bi-entry";
         card.dataset.id = crypto.randomUUID();
-        card.dataset.alliance = allianceId;
+        card.dataset.alliance = groupId;
         card.dataset.custom = String(custom);
         card.dataset.autoName = "false";
         card.innerHTML =
-            `<div class="bi-entry-main ${custom ? "custom" : ""}"><div class="bi-field" data-role="name-field"><label>Name</label><input data-field="name" autocomplete="off" placeholder="${blockType === "kaiju" ? "Kaiju name" : allianceId === "players" ? "Player name" : "Start typing a monster name"}"><div class="bi-autocomplete" data-role="monster-results" hidden></div></div>${custom ? '<div class="bi-field"><label>Side</label><input data-field="custom-side" placeholder="e.g. neutral guards"></div>' : ""}<div class="bi-field" data-role="initiative-wrap"><label>Initiative</label><input data-field="initiative" type="number" step="any" placeholder="e.g. 17"></div><button class="btn btn-sm btn-outline-danger" data-action="remove">Remove</button></div><div class="bi-badges mt-2" data-role="badges"></div><div class="bi-monster-meta" data-role="monster-meta" hidden></div><div class="bi-template-actions" data-role="template-actions" hidden><button class="btn btn-sm btn-outline-secondary" data-action="clone-monster"></button></div><details><summary>Advanced options</summary><div class="bi-advanced"><div class="bi-field"><label>Special block type</label><select data-field="block-type"><option value="standard">Standard block</option><option value="kaiju">Kaiju block</option></select></div><div class="bi-field"><label>Acts with controller</label><select data-field="controller"><option value="">No controller</option></select></div><div class="bi-field"><label>Initiative modifier</label><input data-field="modifier" type="number" step="any" placeholder="Optional"></div><div class="bi-field"><label>Rules Core reference</label><input data-field="rules-reference" readonly placeholder="Manual entry"></div></div></details>`;
+            `<div class="bi-entry-main ${custom ? "custom" : ""}"><div class="bi-field" data-role="name-field"><label>Name</label><input data-field="name" autocomplete="off" placeholder="${blockType === "kaiju" ? "Kaiju name" : groupId === "players" ? "Player name" : "Start typing a monster name"}"><div class="bi-autocomplete" data-role="monster-results" hidden></div></div>${custom ? '<div class="bi-field"><label>Side</label><input data-field="custom-side" placeholder="e.g. neutral guards"></div>' : ""}<div class="bi-field" data-role="initiative-wrap"><label>Initiative</label><input data-field="initiative" type="number" step="any" placeholder="e.g. 17"></div><button class="btn btn-sm btn-outline-danger" data-action="remove">Remove</button></div><div class="bi-badges mt-2" data-role="badges"></div><div class="bi-monster-meta" data-role="monster-meta" hidden></div><div class="bi-template-actions" data-role="template-actions" hidden><button class="btn btn-sm btn-outline-secondary" data-action="clone-monster"></button></div><details><summary>Advanced options</summary><div class="bi-advanced"><div class="bi-field"><label>Special block type</label><select data-field="block-type"><option value="standard">Standard block</option><option value="kaiju">Kaiju block</option></select></div><div class="bi-field"><label>Acts with controller</label><select data-field="controller"><option value="">No controller</option></select></div><div class="bi-field"><label>Initiative modifier</label><input data-field="modifier" type="number" step="any" placeholder="Optional"></div><div class="bi-field"><label>Rules Core reference</label><input data-field="rules-reference" readonly placeholder="Manual entry"></div></div></details>`;
 
         applyNumberLimits(
             this.field<HTMLInputElement>(card, "initiative"),
@@ -482,7 +482,7 @@ export class RosterController {
                 this.changed();
             });
 
-        if (allianceId !== "players"
+        if (groupId !== "players"
             && blockType === "standard") {
             this.monsters.attachAutocomplete(card);
         }

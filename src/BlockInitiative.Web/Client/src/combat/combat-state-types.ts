@@ -6,7 +6,7 @@
 export type PreviewCombatant = {
     id: string;
     name: string;
-    allianceId: string;
+    groupId: string;
     blockType: "standard" | "kaiju";
 };
 

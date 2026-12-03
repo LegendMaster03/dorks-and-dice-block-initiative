@@ -5,6 +5,6 @@ namespace BlockInitiative.Core.Initiative;
 /// Group names alone are not sufficient to merge unrelated combatants.
 /// </summary>
 internal sealed record TacticalGroupKey(
-    string AllianceId,
+    string GroupId,
     TurnBlockType BlockType,
     string TacticalGroupId);

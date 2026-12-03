@@ -144,7 +144,7 @@ function renderBlockOrder(
         label.textContent = `Block ${index + 1}`;
         head.append(
             label,
-            createBlockBadges(block.allianceId, block.blockType));
+            createBlockBadges(block.groupId, block.blockType));
 
         const body = document.createElement("div");
         body.className = "bi-block-body";
@@ -182,7 +182,7 @@ function renderBlockOrder(
             body.append(row);
         }
 
-        if (block.allianceId === "players"
+        if (block.groupId === "players"
             && block.memberOrder.length > 1) {
             const note = document.createElement("div");
             note.className = "bi-muted mt-2";
@@ -381,7 +381,7 @@ function tieUnits(
             ids: [id],
             label:
                 `${combatant.name} — `
-                + friendlyAlliance(combatant.allianceId)
+                + friendlyAlliance(combatant.groupId)
         });
     }
 

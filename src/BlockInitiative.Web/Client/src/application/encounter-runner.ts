@@ -381,7 +381,7 @@ export class EncounterRunnerController {
         const heading = document.createElement("h4");
         heading.className = "h5 mb-0";
         heading.textContent =
-            `${friendlyAlliance(active.allianceId)} block`;
+            `${friendlyAlliance(active.groupId)} block`;
 
         const hint = document.createElement("div");
         hint.className = "bi-muted";
@@ -391,7 +391,7 @@ export class EncounterRunnerController {
         text.append(heading, hint);
         head.append(
             text,
-            createBlockBadges(active.allianceId, active.blockType));
+            createBlockBadges(active.groupId, active.blockType));
         panel.append(head);
 
         const members = document.createElement("div");
@@ -424,7 +424,7 @@ export class EncounterRunnerController {
 
         panel.append(members);
 
-        if (active.allianceId === "players"
+        if (active.groupId === "players"
             && active.memberOrder.length > 1) {
             const note = document.createElement("div");
             note.className = "bi-muted";
@@ -455,7 +455,7 @@ export class EncounterRunnerController {
                         : "";
 
             chip.textContent =
-                `${index + 1}. ${friendlyAlliance(block.allianceId)}${suffix}`;
+                `${index + 1}. ${friendlyAlliance(block.groupId)}${suffix}`;
             sequence.append(chip);
         });
 

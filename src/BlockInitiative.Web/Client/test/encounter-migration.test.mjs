@@ -184,7 +184,7 @@ test("legacy finishing damage is attached to the saved active turn", () => {
                     combatants: [{
                         id: "hero-1",
                         name: "Hero",
-                        allianceId: "players",
+                        groupId: "players",
                         initiativeTotal: 20,
                         initiativeModifier: null,
                         controllerId: null,
@@ -201,7 +201,7 @@ test("legacy finishing damage is attached to the saved active turn", () => {
                     activeBlockId: "block-2",
                     blocks: [{
                         id: "block-2",
-                        allianceId: "players",
+                        groupId: "players",
                         blockType: "standard",
                         memberIds: ["hero-1"],
                         memberOrder: ["hero-1"],

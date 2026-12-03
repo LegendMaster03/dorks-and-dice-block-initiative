@@ -10,7 +10,7 @@ internal static class TacticalGroupRules
         => string.IsNullOrWhiteSpace(combatant.TacticalGroupId)
             ? null
             : new TacticalGroupKey(
-                combatant.AllianceId,
+                combatant.GroupId,
                 combatant.BlockType,
                 combatant.TacticalGroupId.Trim());
 

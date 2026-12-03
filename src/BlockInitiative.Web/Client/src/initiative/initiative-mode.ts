@@ -14,12 +14,12 @@ type PreviewDetail = {
         orderedCombatants: Array<{
             id: string;
             name: string;
-            allianceId: string;
+            groupId: string;
             blockType: "standard" | "kaiju" | "mixed";
         }>;
         blocks: Array<{
             id: string;
-            allianceId: string;
+            groupId: string;
             blockType: "standard" | "kaiju" | "mixed";
             memberOrder: string[];
         }>;
@@ -33,7 +33,7 @@ type StateDetail = {
         activeBlockId: string | null;
         blocks: Array<{
             id: string;
-            allianceId: string;
+            groupId: string;
             blockType: "standard" | "kaiju" | "mixed";
             memberOrder: string[];
         }>;

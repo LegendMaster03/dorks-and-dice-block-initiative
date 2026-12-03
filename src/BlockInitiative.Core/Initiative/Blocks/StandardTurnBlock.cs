@@ -7,11 +7,11 @@ public sealed class StandardTurnBlock : TurnBlock
 {
     internal StandardTurnBlock(
         string id,
-        string allianceId,
+        string groupId,
         IEnumerable<string> memberIds,
         IEnumerable<string>? memberOrder = null,
         IEnumerable<string>? sourceBlockIds = null)
-        : base(id, allianceId, memberIds, memberOrder, sourceBlockIds)
+        : base(id, groupId, memberIds, memberOrder, sourceBlockIds)
     {
     }
 
@@ -20,7 +20,7 @@ public sealed class StandardTurnBlock : TurnBlock
     protected override TurnBlock Recreate(IReadOnlyList<string> memberOrder)
         => new StandardTurnBlock(
             Id,
-            AllianceId,
+            GroupId,
             MemberIds,
             memberOrder,
             SourceBlockIds);

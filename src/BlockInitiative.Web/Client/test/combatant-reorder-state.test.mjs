@@ -17,7 +17,7 @@ const request = {
         {
             id: "a",
             name: "A",
-            allianceId: "players",
+            groupId: "players",
             initiativeTotal: 20,
             initiativeModifier: null,
             controllerId: null,
@@ -27,7 +27,7 @@ const request = {
         {
             id: "b",
             name: "B",
-            allianceId: "enemies",
+            groupId: "enemies",
             initiativeTotal: 10,
             initiativeModifier: null,
             controllerId: null,

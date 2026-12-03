@@ -206,7 +206,7 @@ function normalizeInitiativeCombatant(
     if (!item
         || typeof item.id !== "string"
         || typeof item.name !== "string"
-        || typeof item.allianceId !== "string"
+        || typeof item.groupId !== "string"
         || typeof item.initiativeTotal !== "number"
         || !Number.isFinite(item.initiativeTotal)) {
         return null;
@@ -223,7 +223,7 @@ function normalizeInitiativeCombatant(
     return {
         id: item.id,
         name: item.name,
-        allianceId: item.allianceId,
+        groupId: item.groupId,
         initiativeTotal:
             item.initiativeTotal,
         initiativeModifier:
@@ -371,7 +371,7 @@ function normalizeInitiativeBlockPreview(
     const item = record(value);
     if (!item
         || typeof item.id !== "string"
-        || typeof item.allianceId !== "string"
+        || typeof item.groupId !== "string"
         || typeof item.isMerged !== "boolean") {
         return null;
     }
@@ -395,7 +395,7 @@ function normalizeInitiativeBlockPreview(
 
     return {
         id: item.id,
-        allianceId: item.allianceId,
+        groupId: item.groupId,
         blockType,
         memberIds,
         memberOrder,
@@ -440,7 +440,7 @@ function normalizeCyclicMerge(
     if (!item
         || typeof item.topBlockId !== "string"
         || typeof item.bottomBlockId !== "string"
-        || typeof item.allianceId !== "string"
+        || typeof item.groupId !== "string"
         || !blockType) {
         return undefined;
     }
@@ -448,7 +448,7 @@ function normalizeCyclicMerge(
     return {
         topBlockId: item.topBlockId,
         bottomBlockId: item.bottomBlockId,
-        allianceId: item.allianceId,
+        groupId: item.groupId,
         blockType
     };
 }

@@ -31,3 +31,7 @@ Restore readiness is event-driven. A saved encounter waits for the initiative se
 Stored data is normalized before restoration. Malformed roster, preview, block, or turn-state structures are not passed through to the encounter runner. Unknown or malformed saved data is not silently deleted; the reset control remains the explicit destructive action. Restore failures likewise leave the saved snapshot in place so the user can retry or intentionally reset it.
 
 The implementation uses the explicit Block Initiative render/event lifecycle. It does not add a MutationObserver for application-owned DOM.
+
+### Combat Group identifier cutover
+
+Initiative requests and responses use `groupId` instead of `allianceId`. This development-only breaking rename intentionally does not migrate prior saved initiative state containing the old field. Existing test encounters may need to be recreated. Tactical-group identifiers and roster group identifiers retain their existing independent meanings.

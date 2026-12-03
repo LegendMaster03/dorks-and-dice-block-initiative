@@ -161,7 +161,7 @@ public static class InitiativeEngine
                     nameof(combatants));
             }
 
-            if (string.IsNullOrWhiteSpace(combatant.AllianceId))
+            if (string.IsNullOrWhiteSpace(combatant.GroupId))
             {
                 throw new ArgumentException(
                     $"Combatant '{combatant.Id}' requires an alliance.",

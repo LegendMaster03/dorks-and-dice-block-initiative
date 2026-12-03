@@ -10,7 +10,7 @@ internal static class TurnBlockFactory
 {
     internal static TurnBlock Create(
         string id,
-        string allianceId,
+        string groupId,
         TurnBlockType blockType,
         IEnumerable<string> memberIds,
         IEnumerable<string>? memberOrder = null,
@@ -18,11 +18,11 @@ internal static class TurnBlockFactory
         => blockType switch
         {
             TurnBlockType.Standard => new StandardTurnBlock(
-                id, allianceId, memberIds, memberOrder, sourceBlockIds),
+                id, groupId, memberIds, memberOrder, sourceBlockIds),
             TurnBlockType.Kaiju => new KaijuTurnBlock(
-                id, allianceId, memberIds, memberOrder, sourceBlockIds),
+                id, groupId, memberIds, memberOrder, sourceBlockIds),
             TurnBlockType.Mixed => new MixedTurnBlock(
-                id, allianceId, memberIds, memberOrder, sourceBlockIds),
+                id, groupId, memberIds, memberOrder, sourceBlockIds),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(blockType), blockType, "Unknown turn block type.")
         };

@@ -25,7 +25,7 @@ import { registerAfterRender, requestEnhancement } from "./render-lifecycle";
 type CombatantPreview = {
     id: string;
     name: string;
-    allianceId: string;
+    groupId: string;
     initiativeModifier: number | null;
     tacticalGroupId?: string | null;
     blockType: "standard" | "kaiju" | "mixed";
@@ -39,7 +39,7 @@ type PreviewDetail = {
 
 type StateBlock = {
     id: string;
-    allianceId: string;
+    groupId: string;
     blockType: "standard" | "kaiju" | "mixed";
     memberOrder: string[];
 };
@@ -128,7 +128,7 @@ function ensureAllBlocksRunner(root: HTMLElement): void {
     ensureRunnerControls(runner, root);
 
     const signature = JSON.stringify({
-        blocks: state.blocks.map(block => [block.id, block.allianceId, block.blockType, block.memberOrder]),
+        blocks: state.blocks.map(block => [block.id, block.groupId, block.blockType, block.memberOrder]),
         combatants: preview.orderedCombatants.map(combatant => [
             combatant.id,
             combatant.name,
@@ -177,9 +177,9 @@ function ensureAllBlocksRunner(root: HTMLElement): void {
         eyebrow.textContent = `Block ${blockIndex + 1}`;
         const heading = document.createElement("h4");
         heading.className = "h5 mb-0";
-        heading.textContent = `${friendly(block.allianceId)} block`;
+        heading.textContent = `${friendly(block.groupId)} block`;
         headingWrap.append(eyebrow, heading);
-        head.append(headingWrap, blockBadges(block.allianceId, block.blockType));
+        head.append(headingWrap, blockBadges(block.groupId, block.blockType));
         section.append(head);
 
         const members = document.createElement("div");
@@ -198,7 +198,7 @@ function ensureAllBlocksRunner(root: HTMLElement): void {
         }
         section.append(members);
 
-        if (block.allianceId === "players" && block.memberOrder.length > 1) {
+        if (block.groupId === "players" && block.memberOrder.length > 1) {
             const note = document.createElement("div");
             note.className = "bi-muted bi-runner-block-note";
             note.textContent = "Players may act in any order within this block.";
@@ -265,7 +265,7 @@ function rebuildBlockNavigation(runner: HTMLElement, blocks: StateBlock[], activ
         button.className = `bi-seq bi-block-jump${showActiveBlock && block.id === activeBlockId ? " active" : ""}`;
         button.dataset.blockId = block.id;
         const suffix = block.blockType === "kaiju" ? " · Kaiju" : block.blockType === "mixed" ? " · mixed" : "";
-        button.textContent = `${index + 1}. ${friendly(block.allianceId)}${suffix}`;
+        button.textContent = `${index + 1}. ${friendly(block.groupId)}${suffix}`;
         button.onclick = () => {
             const target = runner.querySelector<HTMLElement>(`[data-runner-block][data-block-id='${cssEscape(block.id)}']`);
             target?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -842,10 +842,10 @@ function friendly(value: string): string {
     return value.split(/[-_ ]+/).filter(Boolean).map(part => part[0]?.toUpperCase() + part.slice(1)).join(" ") || "Other side";
 }
 
-function blockBadges(allianceId: string, blockType: StateBlock["blockType"]): HTMLElement {
+function blockBadges(groupId: string, blockType: StateBlock["blockType"]): HTMLElement {
     const container = document.createElement("div");
     container.className = "bi-badges";
-    container.append(simpleBadge(friendly(allianceId)));
+    container.append(simpleBadge(friendly(groupId)));
     if (blockType === "kaiju") container.append(simpleBadge("Kaiju", true));
     else if (blockType === "mixed") container.append(simpleBadge("Standard + Kaiju", true));
     return container;

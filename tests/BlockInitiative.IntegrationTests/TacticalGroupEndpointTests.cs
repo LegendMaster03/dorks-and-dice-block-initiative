@@ -89,14 +89,14 @@ public sealed class TacticalGroupEndpointTests : IClassFixture<WebApplicationFac
     private static object Combatant(
         string id,
         string name,
-        string allianceId,
+        string groupId,
         decimal initiativeTotal,
         string? tacticalGroupId = null)
         => new
         {
             id,
             name,
-            allianceId,
+            groupId,
             initiativeTotal,
             initiativeModifier = (decimal?)null,
             controllerId = (string?)null,
