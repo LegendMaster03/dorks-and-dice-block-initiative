@@ -26,6 +26,15 @@ jobs:
             node:24-alpine \
             sh -lc 'npm ci --no-audit --no-fund && npm run build'
 
+      - name: Pull current SDK image
+        run: docker pull mcr.microsoft.com/dotnet/sdk:10.0
+
+      - name: Verify current SDK image
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: mcr.microsoft.com/dotnet/sdk:10.0
+          sdk: 'true'
+
       - name: Run tests
         run: |
           docker run --rm \
@@ -39,7 +48,12 @@ jobs:
             dotnet test dorks-and-dice-block-initiative.slnx --configuration Release -p:BuildClient=false
 
       - name: Build image
-        run: docker build -t dorks-and-dice-block-initiative:latest -f src/BlockInitiative.Web/Dockerfile .
+        run: docker build --pull -t dorks-and-dice-block-initiative:latest -f src/BlockInitiative.Web/Dockerfile .
+
+      - name: Verify current .NET runtime
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: dorks-and-dice-block-initiative:latest
 
       - name: Smoke test container
         run: |
@@ -85,6 +99,11 @@ jobs:
         run: |
           docker rm -f dorks-and-dice-block-initiative-smoketest 2>/dev/null || true
           docker network rm dorks-and-dice-block-initiative-test 2>/dev/null || true
+
+      - name: Reverify current .NET runtime before deployment
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: dorks-and-dice-block-initiative:latest
 
       - name: Deploy
         run: |
