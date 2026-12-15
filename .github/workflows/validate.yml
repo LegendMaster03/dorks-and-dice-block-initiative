@@ -33,8 +33,16 @@ jobs:
       - name: Restore
         run: dotnet restore dorks-and-dice-block-initiative.slnx
 
+      - name: Audit direct and transitive NuGet dependencies
+        run: dotnet list dorks-and-dice-block-initiative.slnx package --vulnerable --include-transitive --no-restore
+
       - name: Test
         run: dotnet test dorks-and-dice-block-initiative.slnx --configuration Release --no-restore -p:BuildClient=false
 
       - name: Build container
-        run: docker build -t dorks-and-dice-block-initiative:test -f src/BlockInitiative.Web/Dockerfile .
+        run: docker build --pull -t dorks-and-dice-block-initiative:test -f src/BlockInitiative.Web/Dockerfile .
+
+      - name: Verify current .NET runtime
+        uses: LegendMaster03/dorks-and-dice-site/.github/actions/verify-dotnet@ca60526e55c44aec62298ff349caa84a75324226
+        with:
+          image: dorks-and-dice-block-initiative:test
