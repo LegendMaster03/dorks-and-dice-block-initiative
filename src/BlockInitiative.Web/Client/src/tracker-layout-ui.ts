@@ -121,6 +121,17 @@ function installStyles(documentRef: Document): void {
 }
 .block-initiative-app.bi-dense-tracker .bi-roster-entry>.bi-quick-stats-setup .bi-note{max-width:none}
 
+.block-initiative-app .bi-scaled-statblock{grid-column:1/-1;min-width:0;width:100%;overflow-wrap:anywhere}
+.block-initiative-app .bi-scaled-statblock[hidden]{display:none!important}
+.block-initiative-app .bi-scaled-statblock summary{cursor:pointer}
+.block-initiative-app .bi-scaled-statblock-fields{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;margin:.35rem 0}
+.block-initiative-app .bi-scaled-statblock-fields label{display:grid;gap:.18rem;max-width:100%;min-width:0}
+.block-initiative-app .bi-scaled-statblock-fields input,.block-initiative-app .bi-scaled-statblock-fields select{max-width:100%;min-width:0}
+.block-initiative-app .bi-scaled-statblock-fields input[type='number']{width:6rem}
+.block-initiative-app .bi-scaled-statblock-facts{margin:.35rem 0;color:inherit}
+.block-initiative-app .bi-scaled-statblock ul{margin:.35rem 0;padding-inline-start:1.4rem}
+
+
 .block-initiative-app.bi-dense-tracker .bi-roster-entry>[data-combat-setup='standard']{
   border:0!important;margin:0!important;padding:0!important;min-width:0;width:max-content;overflow:visible
 }

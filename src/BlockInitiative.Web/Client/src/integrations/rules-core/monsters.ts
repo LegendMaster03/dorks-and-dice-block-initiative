@@ -9,6 +9,9 @@ import type { MonsterCombatStats } from "../../roster/monster-combat-stats.js";
 import { getRulesCoreJson, nativeRulesetId, searchRulesCoreEntity } from "./client.js";
 import type { RuleBrowserLink, RulesCoreSearchMatch } from "./client.js";
 
+import { loadReference, parseTemplateIdentity, variantTemplateId } from "./statblock-reference.js";
+import type { Reference, Variant } from "./statblock-reference.js";
+
 export type MonsterSearchMatch = RulesCoreSearchMatch;
 
 export interface MonsterTemplate {
@@ -23,6 +26,7 @@ export interface MonsterTemplate {
     combatStats: MonsterCombatStats;
     document: Record<string, unknown>;
     browserLink: RuleBrowserLink | null;
+    reference?: Reference;
 }
 
 interface NativeMonsterDetail {
@@ -40,7 +44,7 @@ export async function searchRulesCoreMonsters(
     query: string,
     limit = 8
 ): Promise<MonsterSearchMatch[]> {
-    return searchRulesCoreEntity(["monster"], query, limit);
+    return searchRulesCoreEntity(["monster", "originNpcPreset"], query, limit);
 }
 
 /**
@@ -49,7 +53,7 @@ export async function searchRulesCoreMonsters(
  */
 async function readNativeMonsterDocument(
     match: MonsterSearchMatch
-): Promise<{ name: string; document: Record<string, unknown> }> {
+): Promise<{ name: string; document: Record<string, unknown>; fingerprint: string }> {
     if (match.rulesetId !== nativeRulesetId || match.category !== "monster"
         || !/^monster\.[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(match.ruleId)) {
         throw new Error("Rules Core returned an invalid native monster identity.");
@@ -76,15 +80,26 @@ async function readNativeMonsterDocument(
     return {
         name: typeof detail.rule.name === "string" && detail.rule.name.trim()
             ? detail.rule.name.trim() : match.displayName,
+        fingerprint: detail.fingerprint,
         document: native.definition
     };
 }
 
 export async function loadMonsterTemplate(
-    match: MonsterSearchMatch
+    match: MonsterSearchMatch, variant?: Variant, announce = true
 ): Promise<MonsterTemplate> {
-    const { name, document } = await readNativeMonsterDocument(match);
-    const combatStats = projectMonsterCombatStats(document);
+    const npc = match.category === "originNpcPreset";
+    const record = npc ? { name: match.displayName, document: {} as Record<string, unknown>, fingerprint: match.fingerprint }
+        : await readNativeMonsterDocument(match);
+    const {name, document} = record;
+    const reference = (npc || typeof (document as Record<string, unknown>).progressionId === "string")
+        ? await loadReference(match.ruleId, match.fingerprint ?? record.fingerprint ?? "",
+            variant)
+        : undefined;
+    if (variant && !reference) throw new Error("This statblock has no authored level progression.");
+    const combatStats = reference?.stats ?? projectMonsterCombatStats(document);
+    if (reference) match = { ...match, fingerprint: match.fingerprint ?? record.fingerprint,
+        id: variantTemplateId(match.ruleId, reference) };
     const template: MonsterTemplate = {
         match,
         name,
@@ -96,38 +111,37 @@ export async function loadMonsterTemplate(
         challengeRating: readChallengeRating(document.cr),
         combatStats,
         document,
-        browserLink: null
+        browserLink: null,
+        reference
     };
-    announceTemplateLink(template);
+    if (announce) announceTemplateLink(template);
     return template;
 }
 
-/** Rehydrate current native references without touching historical rule: or source: IDs. */
-export async function loadNativeMonsterCombatStats(
-    templateId: string
-): Promise<MonsterCombatStats | null> {
-    const parsed = /^native:(first-party-001):(monster\.[a-z0-9-]+(?:\.[a-z0-9-]+)*)$/.exec(templateId);
+/** Rehydrate the variant saved on this particular combatant. */
+export async function loadSavedMonsterTemplate(templateId: string): Promise<MonsterTemplate | null> {
+    const parsed = parseTemplateIdentity(templateId);
     if (!parsed) return null;
-
-    const match: MonsterSearchMatch = {
-        id: templateId,
-        rulesetId: parsed[1],
-        ruleId: parsed[2],
-        category: "monster",
-        displayName: "",
-        fingerprint: null
-    };
+    const npc = parsed.ruleId.startsWith("npc-preset.");
     try {
-        const { document } = await readNativeMonsterDocument(match);
-        return projectMonsterCombatStats(document);
+        const detail = npc ? await getRulesCoreJson<NativeMonsterDetail>(
+            `/api/consumer/v1/rulesets/${parsed.rulesetId}/rules/${parsed.ruleId}`, "Rules Core NPC details") : null;
+        if (npc && (!parsed.variant || detail?.rule.id !== parsed.ruleId || detail.rule.kind !== "originNpcPreset"
+            || detail.rulesetId !== parsed.rulesetId)) return null;
+        return await loadMonsterTemplate({
+            id: templateId, rulesetId: parsed.rulesetId, ruleId: parsed.ruleId,
+            category: npc ? "originNpcPreset" : "monster",
+            displayName: detail?.rule.name ?? "", fingerprint: detail?.fingerprint ?? null
+        }, parsed.variant, false);
     } catch (error) {
-        // Native entries removed from the catalog are not resolvable; the
-        // saved encounter remains usable with its captured local values.
-        if (error instanceof Error && /returned HTTP 404\./.test(error.message)) {
-            return null;
-        }
+        // Removed catalog entries do not prevent opening the saved encounter.
+        if (error instanceof Error && /returned HTTP 404\./.test(error.message)) return null;
         throw error;
     }
+}
+
+export async function loadNativeMonsterCombatStats(templateId: string): Promise<MonsterCombatStats | null> {
+    return (await loadSavedMonsterTemplate(templateId))?.combatStats ?? null;
 }
 
 function announceTemplateLink(template: MonsterTemplate): void {

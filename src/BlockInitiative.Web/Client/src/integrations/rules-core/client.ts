@@ -24,7 +24,7 @@ export interface RulesCoreSearchMatch {
 }
 
 interface NativeRulesetsResponse {
-    rulesets: Array<{ id: string; capabilities: { read: boolean } }>;
+    rulesets: Array<{ id: string; capabilities: { read: boolean; npcReferenceContractVersion?: number }; npcReferenceContractVersion?: number }>;
 }
 
 interface NativeRulesPage {
@@ -42,7 +42,7 @@ const fingerprintPattern = /^[a-f0-9]{64}$/i;
  * Read the live native catalog through the user-authenticated Site gateway.
  * The current fingerprint identifies a version; it is not an access grant.
  */
-async function ensureNativeRuleset(): Promise<void> {
+async function ensureNativeRuleset(): Promise<boolean> {
     const response = await getRulesCoreJson<NativeRulesetsResponse>(
         "/api/consumer/v1/rulesets", "Rules Core ruleset catalog");
     if (!Array.isArray(response.rulesets)
@@ -50,6 +50,8 @@ async function ensureNativeRuleset(): Promise<void> {
             item?.id === nativeRulesetId && item.capabilities?.read === true)) {
         throw new Error("Rules Core has not loaded the selected ruleset.");
     }
+    const native = response.rulesets.find(item => item.id === nativeRulesetId);
+    return (native?.npcReferenceContractVersion ?? native?.capabilities?.npcReferenceContractVersion) === 1;
 }
 
 export async function searchRulesCoreEntity(
@@ -63,8 +65,9 @@ export async function searchRulesCoreEntity(
         throw new Error("Rules Core searches can not exceed 200 characters.");
     }
     const pageSize = Math.max(1, Math.min(100, Math.trunc(limit) || 1));
-    await ensureNativeRuleset();
-    const pages = await Promise.all(categories.map(category =>
+    const npcSupported = await ensureNativeRuleset();
+    const supported = categories.filter(category => category !== "originNpcPreset" || npcSupported);
+    const pages = await Promise.all(supported.map(category =>
         getRulesCoreJson<NativeRulesPage>(
             `/api/consumer/v1/rulesets/${nativeRulesetId}/rules?category=${encodeURIComponent(category)}`
                 + `&q=${encodeURIComponent(term)}&limit=${pageSize}&offset=0`,
@@ -75,7 +78,7 @@ export async function searchRulesCoreEntity(
             throw new Error("Rules Core returned an invalid native search response.");
         }
         return page.rules
-            .filter(rule => rule?.kind === categories[index]
+            .filter(rule => rule?.kind === supported[index]
                 && typeof rule.id === "string" && safeRuleId.test(rule.id)
                 && typeof rule.name === "string" && rule.name.trim())
             .map(rule => ({

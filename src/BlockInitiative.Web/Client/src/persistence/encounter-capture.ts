@@ -239,7 +239,8 @@ function captureCombatant(card: HTMLElement): SavedCombatant {
             card.dataset.manualDuplicateIndex ?? null,
         monsterMetaText:
             card.querySelector<HTMLElement>(
-                "[data-role='monster-meta']")?.textContent
+                "[data-role='monster-meta']")?.dataset.summary
+            ?? card.querySelector<HTMLElement>("[data-role='monster-meta']")?.textContent
             ?? "",
         setupAreaCount:
             panel?.querySelectorAll(".bi-area-row").length ?? 0,

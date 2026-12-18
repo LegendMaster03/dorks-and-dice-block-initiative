@@ -14,6 +14,7 @@ export interface CombatAbilityStat {
 }
 
 export interface MonsterCombatStats {
+    referenceNotes?: string[];
     armorClass: string | null;
     touchArmorClass: string | null;
     flatFootedArmorClass: string | null;

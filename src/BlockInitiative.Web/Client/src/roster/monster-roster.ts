@@ -6,12 +6,14 @@
 
 import {
     loadMonsterTemplate,
+    loadSavedMonsterTemplate,
     searchRulesCoreMonsters
 } from "../integrations/rules-core/monsters";
 import type {
     MonsterSearchMatch,
     MonsterTemplate
 } from "../integrations/rules-core/monsters";
+import { scaledSetupHealth } from "../integrations/rules-core/statblock-reference.js";
 import { formatSigned } from "../application/presentation";
 
 export type MonsterRosterCallbacks = {
@@ -42,6 +44,34 @@ export class MonsterRosterService {
     }
 
     public attachAutocomplete(card: HTMLElement): void {
+        card.addEventListener("block-initiative:restore-template-options", () => {
+            const id = card.dataset.templateId;
+            if (!id?.includes("?level=")) return;
+            const controls = query<HTMLElement>("[data-role='scaled-statblock']", card);
+            if (controls.querySelector("details, [data-open-saved-reference]")) return;
+            const open = document.createElement("button");
+            open.type = "button";
+            open.dataset.openSavedReference = "true";
+            open.textContent = "Open scaled statblock";
+            open.onclick = async () => {
+                open.disabled = true;
+                try {
+                    const template = await loadSavedMonsterTemplate(id);
+                    if (!template?.reference) throw new Error("The saved statblock is no longer available.");
+                    if (!card.isConnected || card.dataset.templateId !== id || !open.isConnected) return;
+                    this.templates.set(card.dataset.id ?? "", template);
+                    open.remove();
+                    this.renderReferenceOptions(card, controls, template);
+                    controls.querySelector("details")?.setAttribute("open", "");
+                } catch (error) {
+                    this.callbacks.showError(error);
+                } finally {
+                    open.disabled = false;
+                }
+            };
+            controls.hidden = false;
+            controls.append(open);
+        });
         const input = field<HTMLInputElement>(card, "name");
         const box = query<HTMLElement>(
             "[data-role='monster-results']",
@@ -95,22 +125,23 @@ export class MonsterRosterService {
     public applyTemplate(
         card: HTMLElement,
         template: MonsterTemplate,
-        cloning: boolean
+        cloning: boolean,
+        referenceOnly = false
     ): void {
         const id = card.dataset.id ?? "";
         this.templates.set(id, template);
         card.dataset.templateId = template.match.id;
-        card.dataset.autoName = "true";
+        if (!referenceOnly) card.dataset.autoName = "true";
 
         const group =
             card.closest<HTMLElement>(".bi-tactical-group");
 
-        if (!cloning) {
+        if (!cloning && !referenceOnly) {
             field<HTMLInputElement>(card, "name").value =
                 template.name;
         }
 
-        if (template.initiativeModifier !== null) {
+        if (!referenceOnly && template.initiativeModifier !== null) {
             field<HTMLInputElement>(
                 card,
                 "modifier").value =
@@ -143,12 +174,19 @@ export class MonsterRosterService {
             template.challengeRating
                 ? `CR ${template.challengeRating}`
                 : null,
+            template.reference
+                ? `${template.reference.origin ? "NPC class level" : "Level"} ${template.reference.level}` : null,
             template.match.rulesetId
         ].filter((value): value is string => Boolean(value));
 
-        meta.textContent =
-            `Rules Core: ${facts.join(" · ")}`;
+        meta.dataset.summary = `Rules Core: ${facts.join(" · ")}`;
+        meta.textContent = meta.dataset.summary;
         meta.hidden = false;
+        const controls = query<HTMLElement>("[data-role='scaled-statblock']", card);
+        controls.replaceChildren();
+        controls.hidden = !template.reference;
+        if (template.reference) this.renderReferenceOptions(card, controls, template);
+
 
         const actions = query<HTMLElement>(
             "[data-role='template-actions']",
@@ -167,16 +205,126 @@ export class MonsterRosterService {
         actions.hidden = !group;
 
         if (group) {
-            this.assignInstanceNames(
-                group,
-                template.match.id,
-                template.name);
+            if (!referenceOnly) this.assignInstanceNames(group, template.match.id, template.name);
             this.callbacks.updateGroupSummary(group);
         }
 
-        this.hydrateEnemyHealth(card, template.maxHp);
+        if (!referenceOnly) this.hydrateEnemyHealth(card, template.maxHp);
         this.callbacks.refreshControllers();
         this.callbacks.changed();
+    }
+
+    private renderReferenceOptions(card: HTMLElement, controls: HTMLElement, template: MonsterTemplate): void {
+        const reference = template.reference!;
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Scaled statblock";
+        details.append(summary);
+        const fields = document.createElement("div");
+        fields.className = "bi-scaled-statblock-fields";
+        const facts = document.createElement("p");
+        facts.className = "bi-scaled-statblock-facts";
+        facts.textContent = [
+            `${reference.origin ? "NPC class level" : "Level"} ${reference.level}`,
+            reference.origin ? `Origin: ${readableOrigin(reference.origin)}` : null,
+            reference.stats.maxHp === null ? null : `HP ${reference.stats.maxHp}`,
+            reference.stats.armorClass === null ? null : `AC ${reference.stats.armorClass}`
+        ].filter(Boolean).join(" · ");
+        details.append(facts, fields);
+        if (reference.stats.referenceNotes?.length) {
+            const list = document.createElement("ul");
+            for (const note of reference.stats.referenceNotes) {
+                const row = document.createElement("li");
+                row.textContent = note;
+                list.append(row);
+            }
+            details.append(list);
+        }
+
+        const level = document.createElement("input");
+        level.type = "number";
+        level.min = String(reference.minimumLevel);
+        level.max = String(reference.maximumLevel);
+        level.step = "1";
+        level.required = true;
+        level.value = String(reference.level);
+        const label = document.createElement("label");
+        label.textContent = reference.origin ? "NPC class level " : "Creature level ";
+        label.append(level);
+        const presets = document.createElement("select");
+        if (reference.presets.length) {
+            const custom = document.createElement("option");
+            custom.textContent = "Custom level";
+            custom.value = "";
+            presets.append(custom);
+            for (const preset of reference.presets) {
+                const option = document.createElement("option");
+                option.value = preset.id;
+                option.textContent = `${preset.name} (level ${preset.totalLevel})`;
+                presets.append(option);
+            }
+            presets.value = reference.preset ?? "";
+            presets.addEventListener("change", () => {
+                const selected = reference.presets.find(p => p.id === presets.value);
+                if (selected) level.value = String(selected.totalLevel);
+            });
+            const presetLabel = document.createElement("label");
+            presetLabel.textContent = "Preset ";
+            presetLabel.append(presets);
+            fields.append(presetLabel);
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-sm btn-outline-secondary";
+        button.textContent = "Update statblock";
+        const hint = document.createElement("p");
+        hint.textContent = "In setup, updates default HP and initiative modifier. Keeps damage, custom values, and initiative rolls.";
+        button.onclick = async () => {
+            if (!level.reportValidity() || !this.searchEnabled) return;
+            button.disabled = true;
+            try {
+                const currentId = card.dataset.templateId;
+                const next = await loadMonsterTemplate(template.match, {
+                    level: Number(level.value), preset: presets.value || undefined,
+                    origin: reference.origin
+                });
+                if (card.isConnected && this.searchEnabled && card.dataset.templateId === currentId
+                    && this.templates.get(card.dataset.id ?? "") === template) {
+                    this.updateSetupDefaults(card, template, next);
+                    this.applyTemplate(card, next, false, true);
+                    controls.querySelector("details")?.setAttribute("open", "");
+                }
+            } catch (error) {
+                this.callbacks.showError(error);
+            } finally {
+                button.disabled = false;
+            }
+        };
+        fields.append(label, button);
+        details.append(hint);
+        controls.append(details);
+    }
+
+    private updateSetupDefaults(card: HTMLElement, previous: MonsterTemplate, next: MonsterTemplate): void {
+        const setup = card.closest<HTMLElement>("[data-role='setup']");
+        if (!setup || setup.hidden || setup.querySelector("[data-role='running-edit-note']:not([hidden])")) return;
+        const panel = card.querySelector<HTMLElement>("[data-combat-setup='standard']");
+        if (panel) {
+            const maximum = findLabeledNumber(panel, "Max HP");
+            const current = findLabeledNumber(panel, "Current HP");
+            const health = scaledSetupHealth(current?.valueAsNumber ?? NaN, maximum?.valueAsNumber ?? NaN,
+                previous.maxHp, next.maxHp);
+            if (health) {
+                setLabeledNumber(panel, "Max HP", health.maximum);
+                setLabeledNumber(panel, "Current HP", health.current);
+            }
+        }
+        const modifier = field<HTMLInputElement>(card, "modifier");
+        if (next.initiativeModifier !== null && (modifier.value === ""
+            || modifier.valueAsNumber === previous.initiativeModifier)) {
+            modifier.value = String(next.initiativeModifier);
+            modifier.dispatchEvent(new Event("input", { bubbles: true }));
+        }
     }
 
     public clonePrimaryMonster(group: HTMLElement): void {
@@ -395,6 +543,10 @@ export class MonsterRosterService {
             card);
         meta.hidden = true;
         meta.textContent = "";
+        delete meta.dataset.summary;
+        const controls = query<HTMLElement>("[data-role='scaled-statblock']", card);
+        controls.hidden = true;
+        controls.replaceChildren();
 
         query<HTMLElement>(
             "[data-role='template-actions']",
@@ -487,30 +639,26 @@ export class MonsterRosterService {
     }
 }
 
-function setLabeledNumber(
-    scope: HTMLElement,
-    labelText: string,
-    value: number
-): void {
-    for (const wrapper of scope.querySelectorAll<HTMLElement>(
-        ".bi-field"
-    )) {
-        const label =
-            wrapper.querySelector("label")
-                ?.textContent?.trim();
-        const input =
-            wrapper.querySelector<HTMLInputElement>(
-                "input[type='number']");
+function readableOrigin(id: string): string {
+    return id.split(".").slice(1).reverse().join(" ").replace(/-/g, " ")
+        .replace(/\b\w/g, character => character.toUpperCase());
+}
 
-        if (label !== labelText || !input) continue;
-
-        input.value = String(value);
-        input.dispatchEvent(
-            new Event("input", { bubbles: true }));
-        input.dispatchEvent(
-            new Event("change", { bubbles: true }));
-        return;
+function findLabeledNumber(scope: HTMLElement, labelText: string): HTMLInputElement | null {
+    for (const wrapper of scope.querySelectorAll<HTMLElement>(".bi-field")) {
+        if (wrapper.querySelector("label")?.textContent?.trim() !== labelText) continue;
+        const input = wrapper.querySelector<HTMLInputElement>("input[type='number']");
+        if (input) return input;
     }
+    return null;
+}
+
+function setLabeledNumber(scope: HTMLElement, labelText: string, value: number): void {
+    const input = findLabeledNumber(scope, labelText);
+    if (!input) return;
+    input.value = String(value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 function query<T extends Element>(

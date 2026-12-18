@@ -334,7 +334,7 @@ function enhanceSetup(root: HTMLElement): void {
         const imported = templateId ? templateStats.get(templateId) ?? null : null;
         if (!templateId || !imported) continue;
         applyImportedPlaceholders(panel, imported);
-        syncTemplateHealth(card, templateId, imported.maxHp);
+        if (!templateId.includes("?level=")) syncTemplateHealth(card, templateId, imported.maxHp);
     }
 }
 
@@ -727,6 +727,21 @@ function paintQuickStats(
         defenses.className = "bi-quick-defenses";
         for (const defense of defenseRows(stats)) appendDefense(defenses, defense.label, defense.value);
         if (defenses.childElementCount) panel.append(defenses);
+    }
+
+    if (stats?.referenceNotes?.length) {
+        const notes = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Statblock details";
+        notes.append(summary);
+        const list = document.createElement("ul");
+        for (const value of stats.referenceNotes) {
+            const item = document.createElement("li");
+            item.textContent = value;
+            list.append(item);
+        }
+        notes.append(list);
+        panel.append(notes);
     }
 
     mountEncounterCardSlot(row, "quick-stats", panel);
