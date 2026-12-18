@@ -469,7 +469,7 @@ test("Rules Core integration consumes Site-authenticated live native rules and n
 
     assert.match(client, /nativeRulesetId = "first-party-001"/);
     assert.match(client, /"\/api\/consumer\/v1\/rulesets"/);
-    assert.match(client, /\/api\/consumer\/v1\/rulesets\/\$\{nativeRulesetId\}\/rules/);
+    assert.match(client, /\/api\/consumer\/v1\/rulesets\/\$\{rulesetId\}\/rules/);
     assert.doesNotMatch(client, /\/api\/rules\?entityType=/);
     assert.doesNotMatch(client, /\/api\/private\/rulesets/);
     assert.doesNotMatch(client, /"\/api\/rulesets"/);

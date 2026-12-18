@@ -252,6 +252,7 @@ function duplicateRestoredTemplateEnemy(
         target,
         "rules-reference");
     copyMonsterMetadata(source, target);
+    target.dispatchEvent(new Event("block-initiative:restore-template-options"));
     copyHealthWhenReady(source, target);
     copyQuickStatsWhenReady(source, target);
     scheduleToolRoot();
@@ -314,7 +315,8 @@ function copyMonsterMetadata(
             "[data-role='monster-meta']");
     if (!from || !to) return;
 
-    to.textContent = from.textContent;
+    if (from.dataset.summary !== undefined) to.dataset.summary = from.dataset.summary;
+    to.textContent = from.dataset.summary ?? from.textContent;
     to.hidden = from.hidden;
 }
 

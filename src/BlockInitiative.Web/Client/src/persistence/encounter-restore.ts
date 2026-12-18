@@ -562,9 +562,11 @@ function applyCombatantBase(
         card.querySelector<HTMLElement>(
             "[data-role='monster-meta']");
     if (meta) {
+        meta.dataset.summary = saved.monsterMetaText;
         meta.textContent = saved.monsterMetaText;
         meta.hidden = saved.monsterMetaText.length === 0;
     }
+    card.dispatchEvent(new Event("block-initiative:restore-template-options"));
 }
 
 function setDataset(

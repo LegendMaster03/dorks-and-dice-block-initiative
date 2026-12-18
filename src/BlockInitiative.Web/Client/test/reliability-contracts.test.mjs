@@ -501,7 +501,7 @@ test("monster template selection can not overwrite a newer edit", async () => {
 
     assert.match(
         monsters,
-        /selectionSequence[\s\S]*await loadMonsterTemplate\(match\)[\s\S]*!card\.isConnected/);
+        /selectionSequence[\s\S]*await loadMonsterTemplate\(match, undefined, false\)[\s\S]*!card\.isConnected/);
     assert.match(
         monsters,
         /this\.searchSequences\.get\(card\)[\s\S]*!== selectionSequence/);

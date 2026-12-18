@@ -14,6 +14,7 @@ import type {
     TacticalGroupInitiativeMode,
     TurnBlockType
 } from "../api";
+import { isStatblockSourceId, listStatblockSources, nativeRulesetId, statblockSources } from "../integrations/rules-core/client";
 import type { MonsterTemplate } from "../integrations/rules-core/monsters";
 import type { HexCrawlHandoffCombatant } from "../integrations/hex-crawl-handoff";
 import {
@@ -169,6 +170,38 @@ export class RosterController {
         enabled: boolean
     ): void {
         this.monsters.setSearchEnabled(enabled);
+        const control = this.query<HTMLElement>("[data-role='statblock-source-control']");
+        control.hidden = !enabled;
+        if (!enabled) return;
+        const select = this.query<HTMLSelectElement>("[data-role='statblock-source']");
+        const help = this.query<HTMLElement>("[data-role='statblock-source-help']");
+        const defaultHelp = help.textContent;
+        select.onchange = () => {
+            if (isStatblockSourceId(select.value)) this.monsters.setSearchSource(select.value, this.options.shell);
+        };
+        let loading = false;
+        let loaded = false;
+        const discover = async () => {
+            if (loading || loaded) return;
+            loading = true;
+            try {
+                const sources = await listStatblockSources();
+                select.replaceChildren(...sources.map(id => new Option(statblockSources[id].label, id)));
+                if (!sources.length) select.append(new Option("No statblock catalogs available", ""));
+                select.value = sources.includes(nativeRulesetId) ? nativeRulesetId : (sources[0] ?? "");
+                if (isStatblockSourceId(select.value)) {
+                    this.monsters.setSearchSource(select.value, this.options.shell);
+                }
+                help.textContent = sources.length ? defaultHelp : "No statblock catalogs are available. You can still enter combatants manually.";
+                loaded = sources.length > 0;
+            } catch {
+                help.textContent = "Other catalogs could not be loaded. Focus this selector to retry, or enter a manual combatant.";
+            } finally {
+                loading = false;
+            }
+        };
+        select.onfocus = () => void discover();
+        void discover();
     }
 
     public currentGroupMode():
@@ -409,7 +442,7 @@ export class RosterController {
         card.dataset.custom = String(custom);
         card.dataset.autoName = "false";
         card.innerHTML =
-            `<div class="bi-entry-main ${custom ? "custom" : ""}"><div class="bi-field" data-role="name-field"><label>Name</label><input data-field="name" autocomplete="off" placeholder="${blockType === "kaiju" ? "Kaiju name" : groupId === "players" ? "Player name" : "Start typing a monster name"}"><div class="bi-autocomplete" data-role="monster-results" hidden></div></div>${custom ? '<div class="bi-field"><label>Side</label><input data-field="custom-side" placeholder="e.g. neutral guards"></div>' : ""}<div class="bi-field" data-role="initiative-wrap"><label>Initiative</label><input data-field="initiative" type="number" step="any" placeholder="e.g. 17"></div><button class="btn btn-sm btn-outline-danger" data-action="remove">Remove</button></div><div class="bi-badges mt-2" data-role="badges"></div><div class="bi-monster-meta" data-role="monster-meta" hidden></div><div class="bi-template-actions" data-role="template-actions" hidden><button class="btn btn-sm btn-outline-secondary" data-action="clone-monster"></button></div><details><summary>Advanced options</summary><div class="bi-advanced"><div class="bi-field"><label>Special block type</label><select data-field="block-type"><option value="standard">Standard block</option><option value="kaiju">Kaiju block</option></select></div><div class="bi-field"><label>Acts with controller</label><select data-field="controller"><option value="">No controller</option></select></div><div class="bi-field"><label>Initiative modifier</label><input data-field="modifier" type="number" step="any" placeholder="Optional"></div><div class="bi-field"><label>Rules Core reference</label><input data-field="rules-reference" readonly placeholder="Manual entry"></div></div></details>`;
+            `<div class="bi-entry-main ${custom ? "custom" : ""}"><div class="bi-field" data-role="name-field"><label>Name</label><input data-field="name" autocomplete="off" placeholder="${blockType === "kaiju" ? "Kaiju name" : groupId === "players" ? "Player name" : "Start typing a monster name"}"><div class="bi-autocomplete" data-role="monster-results" hidden></div><small class="bi-muted" data-role="selected-statblock-source" hidden></small></div>${custom ? '<div class="bi-field"><label>Side</label><input data-field="custom-side" placeholder="e.g. neutral guards"></div>' : ""}<div class="bi-field" data-role="initiative-wrap"><label>Initiative</label><input data-field="initiative" type="number" step="any" placeholder="e.g. 17"></div><button class="btn btn-sm btn-outline-danger" data-action="remove">Remove</button></div><div class="bi-badges mt-2" data-role="badges"></div><div class="bi-monster-meta" data-role="monster-meta" hidden></div><div class="bi-scaled-statblock" data-role="scaled-statblock" hidden></div><div class="bi-template-actions" data-role="template-actions" hidden><button class="btn btn-sm btn-outline-secondary" data-action="clone-monster"></button></div><details><summary>Advanced options</summary><div class="bi-advanced"><div class="bi-field"><label>Special block type</label><select data-field="block-type"><option value="standard">Standard block</option><option value="kaiju">Kaiju block</option></select></div><div class="bi-field"><label>Acts with controller</label><select data-field="controller"><option value="">No controller</option></select></div><div class="bi-field"><label>Initiative modifier</label><input data-field="modifier" type="number" step="any" placeholder="Optional"></div><div class="bi-field"><label>Rules Core reference</label><input data-field="rules-reference" readonly placeholder="Manual entry"></div></div></details>`;
 
         applyNumberLimits(
             this.field<HTMLInputElement>(card, "initiative"),

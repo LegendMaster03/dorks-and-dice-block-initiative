@@ -4,6 +4,8 @@ import test from "node:test";
 import { searchRulesCoreConditions } from "../.test-dist/integrations/rules-core/conditions.js";
 import { searchRulesCoreMonsters, loadMonsterTemplate, loadNativeMonsterCombatStats } from "../.test-dist/integrations/rules-core/monsters.js";
 
+import { listStatblockSources } from "../.test-dist/integrations/rules-core/client.js";
+
 const gateway = "/tool-host/registrations/rules-core/api/upstream";
 const fingerprint = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const nativeMatch = {
@@ -190,4 +192,142 @@ test("denies unauthenticated catalog responses rather than silently falling back
     });
     await assert.rejects(() => searchRulesCoreMonsters("goblin"), /access is required/);
     assert.deepEqual(requested, ["/api/consumer/v1/rulesets"]);
+});
+
+test("scaled selections use the consumer contract and reopen their distinct saved identities", async () => {
+    const base = "/api/consumer/v1/rulesets/first-party-001";
+    const ruleId = "monster.red-dragon";
+    const route = base + "/creature-reference/" + ruleId;
+    const envelope = (creatureLevel, hp) => ({
+        contractVersion: 1, rulesetId: "first-party-001", fingerprint, ruleId,
+        minimumLevel: 1, maximumLevel: 20, selectedPresetId: "adult",
+        presets: [{ id: "adult", name: "Adult", totalLevel: 10 }],
+        preview: {
+            creatureLevel, sizeId:"size.large",
+            values: {
+                "hit-points.maximum": { status: "resolved", value: hp },
+                "ac.normal": { status: "resolved", value: 18 },
+                "save.reflex": { status: "resolved", value: 5 },
+                "save.dexterity": { status: "resolved", value: 4 },
+                "ac.base": { status: "resolved", value: 11 },
+                "ac.touch-flat-footed": { status: "resolved", value: 9 }
+            },
+            naturalAttackAccuracy: [{profileId:"claw",modifier:6}],
+            naturalAttackProfiles: [{profileId:"claw",damageDice:[{count:2,faces:6,staticModifier:3,damageTypeId:"slashing"}]}],
+            levelAbilities: [{id:"fire-breath",shape:"cone",lengthFeet:30,
+                saveId:"reflex",saveDc:14,usageGroupId:"dragon-breath",usesPerEncounter:1,
+                damageTypeId:"fire",damageDice:4,damageDieFaces:6,
+                control:{name:"Test control",onFailedSave:"Movement slows."}}],
+            referenceTraits: [{ name: "Flight", description: "Authored reference." }]
+        }
+    });
+    const requested = mockApi({
+        [base + "/rules/" + ruleId]: { body: { rulesetId: "first-party-001", fingerprint,
+            rule: { id: ruleId, kind: "monster", name: "Red Dragon", definition: {
+                id: ruleId, kind: "monster", definition: { progressionId: "creature-progression.red-dragon" }
+            } } } },
+        [route + "?fingerprint=" + fingerprint]: { body: envelope(10, 55) },
+        [route + "?fingerprint=" + fingerprint + "&level=10&preset=adult"]: { body: envelope(10, 55) },
+        [route + "?fingerprint=" + fingerprint + "&level=13&preset=adult"]: { body: envelope(13, 80) },
+        [route + "?fingerprint=" + fingerprint + "&level=14&preset=adult"]: { body: envelope(13, 80) }
+    });
+    globalThis.window = { dispatchEvent() {} };
+    const match = {...nativeMatch, id: "native:first-party-001:" + ruleId, ruleId};
+    const first = await loadMonsterTemplate(match);
+    const second = await loadMonsterTemplate(match, {level:13,preset:"adult"});
+    assert.notEqual(first.match.id, second.match.id);
+    assert.match(first.match.id, /level=10&preset=adult$/);
+    const saved = JSON.parse(JSON.stringify({ combatants: [{templateId:first.match.id},{templateId:second.match.id}] }));
+    assert.equal((await loadNativeMonsterCombatStats(saved.combatants[0].templateId)).maxHp, 55);
+    const rehydrated = await loadNativeMonsterCombatStats(saved.combatants[1].templateId);
+    assert.equal(rehydrated.maxHp, 80);
+    assert.equal(rehydrated.armorClass, "18");
+    assert.equal(rehydrated.abilities.DEX.save, 4);
+    assert.deepEqual(rehydrated.referenceNotes, [
+        "Size: Large", "Base AC: 11", "Exposed Touch AC: 9", "reflex: 5",
+        "claw +6 to hit · 2d6+3 slashing",
+        "Fire Breath: 30-ft. cone · DC 14 Reflex · 4d6 Fire · Test control: Movement slows. · 1 per encounter (Dragon Breath pool)",
+        "Flight: Authored reference."
+    ]);
+    await assert.rejects(loadMonsterTemplate(match, {level:14,preset:"adult"}), /mismatched native statblock/);
+    assert.ok(requested.includes(route + "?fingerprint=" + fingerprint));
+});
+
+test("changing setup scale preserves damage, zero HP, and custom maximums", async () => {
+    const { scaledSetupHealth } = await import("../.test-dist/integrations/rules-core/statblock-reference.js");
+    assert.deepEqual(scaledSetupHealth(7, 10, 10, 20), { maximum: 20, current: 17 });
+    assert.deepEqual(scaledSetupHealth(0, 10, 10, 20), { maximum: 20, current: 0 });
+    assert.deepEqual(scaledSetupHealth(2, 10, 10, 4), { maximum: 4, current: 0 });
+    assert.equal(scaledSetupHealth(7, 12, 10, 20), null);
+});
+
+test("native NPC search and preview use an independent class level and origin", async () => {
+    const base = "/api/consumer/v1/rulesets/first-party-001";
+    const ruleId = "npc-preset.guard";
+    const at = (level, originId) => ({ contractVersion: 1, rulesetId: "first-party-001", fingerprint, ruleId,
+        minimumLevel: 1, maximumLevel: 20, result: { level, originId, preview: {
+            statblock: { values: { "hit-points.maximum": { status: "resolved", value: level + 5 } } }
+        } } });
+    mockApi({
+        "/api/consumer/v1/rulesets": { body: { rulesets: [{id:"first-party-001", capabilities: {
+            read: true, npcReferenceContractVersion: 1
+        }}] } },
+        [base + "/rules?category=monster&q=guard&limit=8&offset=0"]: { body: {rulesetId:"first-party-001", fingerprint,rules:[]} },
+        [base + "/rules?category=originNpcPreset&q=guard&limit=8&offset=0"]: {body: {rulesetId:"first-party-001", fingerprint,
+            rules:[{id:ruleId,name:"Guard", kind:"originNpcPreset"}]}},
+        [base + "/rules/" + ruleId]: {body: {rulesetId:"first-party-001",fingerprint,
+            rule:{id:ruleId,name:"Guard",kind:"originNpcPreset"}}},
+        [base + "/npc-reference/" + ruleId + "?fingerprint=" + fingerprint]: {body:at(2,"species.dwarf")},
+        [base + "/npc-reference/" + ruleId + "?fingerprint=" + fingerprint + "&level=4&origin=species.elf"]: {body:at(4,"species.elf")}
+    });
+    globalThis.window = { dispatchEvent() {} };
+    const [match] = await searchRulesCoreMonsters("guard");
+    assert.equal(match.ruleId, ruleId);
+    const defaultNpc = await loadMonsterTemplate(match);
+    assert.match(defaultNpc.match.id, /level=2&origin=species.dwarf$/);
+    const adjusted = await loadMonsterTemplate(match,{level:4,origin:"species.elf"});
+    assert.match(adjusted.match.id, /level=4&origin=species.elf$/);
+    assert.equal((await loadNativeMonsterCombatStats(adjusted.match.id)).maxHp, 9);
+});
+
+test("shows only readable supported statblock catalogs, in player-facing order", async () => {
+    mockApi({ "/api/consumer/v1/rulesets": { body: { rulesets: [
+        { id: "fate-condensed", capabilities: { read: true } },
+        { id: "dnd-5-5e", capabilities: { read: true } },
+        { id: "dnd-5e", capabilities: { read: false } },
+        { id: "first-party-001", capabilities: { read: true } }
+    ] } } });
+    assert.deepEqual(await listStatblockSources(), ["first-party-001", "dnd-5-5e"]);
+    await assert.rejects(() => searchRulesCoreMonsters("guard", 8, "dnd-5e"), /not loaded/);
+});
+
+test("loads and reopens edition-qualified static SRD records without native projection", async () => {
+    for (const [rulesetId, hp] of [["dnd-5e", 11], ["dnd-5-5e", 12]]) {
+        globalThis.window = { dispatchEvent: () => true };
+        const base = "/api/consumer/v1/rulesets/" + rulesetId;
+        const ruleId = "monster.guard";
+        const statblock = { id: ruleId, name: "Guard", kind: "monster", ac: [16],
+            hp: { average: hp }, cr: "1/8", dex: 12, speed: { walk: 30 } };
+        const search = base + "/rules?category=monster&q=guard&limit=8&offset=0";
+        const details = base + "/rules/" + ruleId;
+        const requested = mockApi({
+            "/api/consumer/v1/rulesets": { body: { rulesets: [
+                { id: rulesetId, capabilities: { read: true, npcReferenceContractVersion: 1 } }
+            ] } },
+            [search]: { body: { rulesetId, fingerprint, rules: [statblock] } },
+            [details]: { body: { rulesetId, fingerprint, rule: { ...statblock, definition: statblock } } }
+        });
+        const [match] = await searchRulesCoreMonsters("guard", 8, rulesetId);
+        assert.equal(match.id, `native:${rulesetId}:${ruleId}`);
+        const template = await loadMonsterTemplate(match);
+        assert.equal(template.maxHp, hp);
+        assert.equal(template.armorClass, "16");
+        assert.equal(template.combatStats.abilities.DEX.save, 1);
+        assert.equal(template.challengeRating, "1/8");
+        assert.equal(template.reference, undefined);
+        assert.equal((await loadNativeMonsterCombatStats(match.id)).maxHp, hp);
+        assert.equal(await loadNativeMonsterCombatStats(match.id + "?level=4"), null);
+        await assert.rejects(() => loadMonsterTemplate(match, { level: 4 }), /does not support/);
+        assert.deepEqual(requested, ["/api/consumer/v1/rulesets", search, details, details]);
+    }
 });
