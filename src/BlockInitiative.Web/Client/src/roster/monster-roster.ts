@@ -252,6 +252,7 @@ export class MonsterRosterService {
         label.textContent = reference.origin ? "NPC class level " : "Creature level ";
         label.append(level);
         const presets = document.createElement("select");
+        presets.setAttribute("aria-label", "Preset");
         if (reference.presets.length) {
             const custom = document.createElement("option");
             custom.textContent = "Custom level";
