@@ -17,6 +17,7 @@ The current implementation establishes the initiative engine and a manual encoun
 - start the encounter after reviewing the derived blocks;
 - track the current round and active block with **Previous block** and **Next block** controls so accidental advancement is reversible;
 - automatically apply the special round-one cyclic merge through the Core turn-state engine;
+- choose the statblock catalog for new searches: Dorks & Dice, D&D 5e (SRD 5.1), or D&D 5.5e (SRD 5.2.1), as available through Rules Core. Added combatants retain their own catalog; SRD statblocks remain fixed and do not change initiative procedures;
 - track Rules Core-backed or manual conditions on any combatant, including an optional duration/note, without automatically enforcing condition effects;
 - open Rules Core-backed combatants and conditions in their associated Rules Core page when browser links are available.
 

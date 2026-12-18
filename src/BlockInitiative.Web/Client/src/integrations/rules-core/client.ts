@@ -4,8 +4,25 @@
  * responses without falling back to local rules adjudication.
  */
 
-/** The first playable native ruleset. Other rulesets require an explicit selection contract. */
+/** The first-party ruleset used for Dorks & Dice mechanics. */
 export const nativeRulesetId = "first-party-001";
+
+export const statblockSources = {
+    [nativeRulesetId]: { label: "Dorks & Dice", edition: "" },
+    "dnd-5e": { label: "D&D 5e (SRD 5.1)", edition: "5e" },
+    "dnd-5-5e": { label: "D&D 5.5e (SRD 5.2.1)", edition: "5.5e" }
+} as const;
+export type StatblockSourceId = keyof typeof statblockSources;
+
+export function isStatblockSourceId(value: string): value is StatblockSourceId {
+    return Object.hasOwn(statblockSources, value);
+}
+
+export async function listStatblockSources(): Promise<StatblockSourceId[]> {
+    const rulesets = await listReadableRulesets();
+    return Object.keys(statblockSources).filter(isStatblockSourceId)
+        .filter(id => rulesets.some(item => item.id === id));
+}
 
 export interface RuleBrowserLink {
     toolSlug: string;
@@ -42,22 +59,20 @@ const fingerprintPattern = /^[a-f0-9]{64}$/i;
  * Read the live native catalog through the user-authenticated Site gateway.
  * The current fingerprint identifies a version; it is not an access grant.
  */
-async function ensureNativeRuleset(): Promise<boolean> {
+async function listReadableRulesets(): Promise<NativeRulesetsResponse["rulesets"]> {
     const response = await getRulesCoreJson<NativeRulesetsResponse>(
         "/api/consumer/v1/rulesets", "Rules Core ruleset catalog");
-    if (!Array.isArray(response.rulesets)
-        || !response.rulesets.some(item =>
-            item?.id === nativeRulesetId && item.capabilities?.read === true)) {
-        throw new Error("Rules Core has not loaded the selected ruleset.");
+    if (!Array.isArray(response?.rulesets)) {
+        throw new Error("Rules Core returned an invalid ruleset catalog.");
     }
-    const native = response.rulesets.find(item => item.id === nativeRulesetId);
-    return (native?.npcReferenceContractVersion ?? native?.capabilities?.npcReferenceContractVersion) === 1;
+    return response.rulesets.filter(item => typeof item?.id === "string" && item.capabilities?.read === true);
 }
 
 export async function searchRulesCoreEntity(
     categories: readonly string[],
     query: string,
-    limit: number
+    limit: number,
+    rulesetId: StatblockSourceId = nativeRulesetId
 ): Promise<RulesCoreSearchMatch[]> {
     const term = query.trim();
     if (term.length < 2) return [];
@@ -65,15 +80,18 @@ export async function searchRulesCoreEntity(
         throw new Error("Rules Core searches can not exceed 200 characters.");
     }
     const pageSize = Math.max(1, Math.min(100, Math.trunc(limit) || 1));
-    const npcSupported = await ensureNativeRuleset();
+    const ruleset = (await listReadableRulesets()).find(item => item.id === rulesetId);
+    if (!ruleset) throw new Error("Rules Core has not loaded the selected ruleset.");
+    const npcSupported = rulesetId === nativeRulesetId
+        && (ruleset.npcReferenceContractVersion ?? ruleset.capabilities.npcReferenceContractVersion) === 1;
     const supported = categories.filter(category => category !== "originNpcPreset" || npcSupported);
     const pages = await Promise.all(supported.map(category =>
         getRulesCoreJson<NativeRulesPage>(
-            `/api/consumer/v1/rulesets/${nativeRulesetId}/rules?category=${encodeURIComponent(category)}`
+            `/api/consumer/v1/rulesets/${rulesetId}/rules?category=${encodeURIComponent(category)}`
                 + `&q=${encodeURIComponent(term)}&limit=${pageSize}&offset=0`,
             `Rules Core ${category} search`)));
     return pages.flatMap((page, index) => {
-        if (page?.rulesetId !== nativeRulesetId || !Array.isArray(page.rules)
+        if (page?.rulesetId !== rulesetId || !Array.isArray(page.rules)
             || !fingerprintPattern.test(page.fingerprint ?? "")) {
             throw new Error("Rules Core returned an invalid native search response.");
         }
@@ -82,8 +100,8 @@ export async function searchRulesCoreEntity(
                 && typeof rule.id === "string" && safeRuleId.test(rule.id)
                 && typeof rule.name === "string" && rule.name.trim())
             .map(rule => ({
-                id: `native:${nativeRulesetId}:${rule.id}`,
-                rulesetId: nativeRulesetId,
+                id: `native:${rulesetId}:${rule.id}`,
+                rulesetId,
                 ruleId: rule.id,
                 displayName: rule.name,
                 category: rule.kind,

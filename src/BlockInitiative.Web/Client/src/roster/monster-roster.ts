@@ -5,6 +5,7 @@
  */
 
 import {
+    announceTemplateLink,
     loadMonsterTemplate,
     loadSavedMonsterTemplate,
     searchRulesCoreMonsters
@@ -13,7 +14,9 @@ import type {
     MonsterSearchMatch,
     MonsterTemplate
 } from "../integrations/rules-core/monsters";
-import { scaledSetupHealth } from "../integrations/rules-core/statblock-reference.js";
+import { nativeRulesetId, statblockSources, isStatblockSourceId } from "../integrations/rules-core/client";
+import type { StatblockSourceId } from "../integrations/rules-core/client";
+import { parseTemplateIdentity, scaledSetupHealth } from "../integrations/rules-core/statblock-reference.js";
 import { formatSigned } from "../application/presentation";
 
 export type MonsterRosterCallbacks = {
@@ -33,6 +36,8 @@ export class MonsterRosterService {
     private readonly searchSequences =
         new WeakMap<HTMLElement, number>();
     private searchEnabled = false;
+    private searchSource: StatblockSourceId = nativeRulesetId;
+    private sourceRevision = 0;
 
     public constructor(
         private readonly callbacks: MonsterRosterCallbacks
@@ -43,8 +48,19 @@ export class MonsterRosterService {
         this.searchEnabled = enabled;
     }
 
+    public setSearchSource(source: StatblockSourceId, root: HTMLElement): void {
+        if (this.searchSource === source) return;
+        this.searchSource = source;
+        this.sourceRevision++;
+        for (const results of root.querySelectorAll<HTMLElement>("[data-role='monster-results']")) {
+            results.hidden = true;
+            results.replaceChildren();
+        }
+    }
+
     public attachAutocomplete(card: HTMLElement): void {
         card.addEventListener("block-initiative:restore-template-options", () => {
+            this.showSelectedSource(card);
             const id = card.dataset.templateId;
             if (!id?.includes("?level=")) return;
             const controls = query<HTMLElement>("[data-role='scaled-statblock']", card);
@@ -107,11 +123,13 @@ export class MonsterRosterService {
             if (!this.searchEnabled || queryText.length < 2) {
                 return;
             }
+            const sourceRevision = this.sourceRevision;
             timer = window.setTimeout(
                 () => void this.renderMonsterMatches(
                     card,
                     queryText,
-                    sequence),
+                    sequence,
+                    sourceRevision),
                 180);
         });
 
@@ -131,6 +149,7 @@ export class MonsterRosterService {
         const id = card.dataset.id ?? "";
         this.templates.set(id, template);
         card.dataset.templateId = template.match.id;
+        this.showSelectedSource(card);
         if (!referenceOnly) card.dataset.autoName = "true";
 
         const group =
@@ -176,7 +195,8 @@ export class MonsterRosterService {
                 : null,
             template.reference
                 ? `${template.reference.origin ? "NPC class level" : "Level"} ${template.reference.level}` : null,
-            template.match.rulesetId
+            isStatblockSourceId(template.match.rulesetId)
+                ? statblockSources[template.match.rulesetId].label : template.match.rulesetId
         ].filter((value): value is string => Boolean(value));
 
         meta.dataset.summary = `Rules Core: ${facts.join(" · ")}`;
@@ -379,17 +399,19 @@ export class MonsterRosterService {
     private async renderMonsterMatches(
         card: HTMLElement,
         queryText: string,
-        sequence: number
+        sequence: number,
+        sourceRevision: number
     ): Promise<void> {
         const box = query<HTMLElement>(
             "[data-role='monster-results']",
             card);
 
+        if (sourceRevision !== this.sourceRevision) return;
         try {
             const matches =
-                await searchRulesCoreMonsters(queryText);
+                await searchRulesCoreMonsters(queryText, 8, this.searchSource);
 
-            if (sequence
+            if (sourceRevision !== this.sourceRevision || sequence
                     !== (this.searchSequences.get(card) ?? 0)
                 || field<HTMLInputElement>(
                     card,
@@ -417,7 +439,7 @@ export class MonsterRosterService {
 
             box.hidden = false;
         } catch (error) {
-            if (sequence
+            if (sourceRevision !== this.sourceRevision || sequence
                 !== (this.searchSequences.get(card) ?? 0)) {
                 return;
             }
@@ -445,7 +467,8 @@ export class MonsterRosterService {
         title.textContent = match.displayName;
 
         const detail = document.createElement("small");
-        detail.textContent = `Native rule · ${match.rulesetId}`;
+        detail.textContent = isStatblockSourceId(match.rulesetId)
+            ? statblockSources[match.rulesetId].label : match.rulesetId;
 
         button.append(title, detail);
         button.onmousedown =
@@ -464,11 +487,13 @@ export class MonsterRosterService {
                 card,
                 selectionSequence);
 
+            const sourceRevision = this.sourceRevision;
             button.disabled = true;
             try {
                 const template =
-                    await loadMonsterTemplate(match);
+                    await loadMonsterTemplate(match, undefined, false);
                 if (!card.isConnected
+                    || sourceRevision !== this.sourceRevision
                     || card.dataset.id !== expectedCardId
                     || this.searchSequences.get(card)
                         !== selectionSequence
@@ -476,6 +501,7 @@ export class MonsterRosterService {
                     return;
                 }
 
+                announceTemplateLink(template);
                 this.applyTemplate(
                     card,
                     template,
@@ -484,7 +510,7 @@ export class MonsterRosterService {
                     "[data-role='monster-results']",
                     card).hidden = true;
             } catch (error) {
-                this.callbacks.showError(error);
+                if (sourceRevision === this.sourceRevision) this.callbacks.showError(error);
             } finally {
                 button.disabled = false;
             }
@@ -531,8 +557,16 @@ export class MonsterRosterService {
         }
     }
 
+    private showSelectedSource(card: HTMLElement): void {
+        const label = query<HTMLElement>("[data-role='selected-statblock-source']", card);
+        const rulesetId = parseTemplateIdentity(card.dataset.templateId ?? "")?.rulesetId;
+        label.hidden = !rulesetId;
+        label.textContent = rulesetId ? statblockSources[rulesetId].label : "";
+    }
+
     private clearMonsterMetadata(card: HTMLElement): void {
         delete card.dataset.templateId;
+        this.showSelectedSource(card);
         delete card.dataset.instanceNumber;
 
         field<HTMLInputElement>(

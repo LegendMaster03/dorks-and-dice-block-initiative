@@ -6,8 +6,8 @@
 
 import { projectMonsterCombatStats } from "../../roster/monster-combat-stats.js";
 import type { MonsterCombatStats } from "../../roster/monster-combat-stats.js";
-import { getRulesCoreJson, nativeRulesetId, searchRulesCoreEntity } from "./client.js";
-import type { RuleBrowserLink, RulesCoreSearchMatch } from "./client.js";
+import { getRulesCoreJson, isStatblockSourceId, nativeRulesetId, searchRulesCoreEntity, statblockSources } from "./client.js";
+import type { RuleBrowserLink, RulesCoreSearchMatch, StatblockSourceId } from "./client.js";
 
 import { loadReference, parseTemplateIdentity, variantTemplateId } from "./statblock-reference.js";
 import type { Reference, Variant } from "./statblock-reference.js";
@@ -42,19 +42,19 @@ interface NativeMonsterDetail {
 
 export async function searchRulesCoreMonsters(
     query: string,
-    limit = 8
+    limit = 8,
+    source: StatblockSourceId = nativeRulesetId
 ): Promise<MonsterSearchMatch[]> {
-    return searchRulesCoreEntity(["monster", "originNpcPreset"], query, limit);
+    return searchRulesCoreEntity(source === nativeRulesetId ? ["monster", "originNpcPreset"] : ["monster"], query, limit, source);
 }
 
 /**
- * One validated native monster detail reader for new selections and saved
- * encounter rehydration. No legacy source or resolved-rule fallback.
+ * Read the selected catalog only, retaining its original static or first-party data shape.
  */
 async function readNativeMonsterDocument(
     match: MonsterSearchMatch
 ): Promise<{ name: string; document: Record<string, unknown>; fingerprint: string }> {
-    if (match.rulesetId !== nativeRulesetId || match.category !== "monster"
+    if (!isStatblockSourceId(match.rulesetId) || match.category !== "monster"
         || !/^monster\.[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(match.ruleId)) {
         throw new Error("Rules Core returned an invalid native monster identity.");
     }
@@ -73,31 +73,35 @@ async function readNativeMonsterDocument(
     }
 
     const native = detail.rule.definition;
-    if (native.id !== match.ruleId || native.kind !== "monster"
-        || !isRecord(native.definition)) {
+    const document = match.rulesetId === nativeRulesetId ? native.definition : native;
+    if (native.id !== match.ruleId || native.kind !== "monster" || !isRecord(document)) {
         throw new Error("Rules Core returned an invalid native monster stat block.");
     }
     return {
         name: typeof detail.rule.name === "string" && detail.rule.name.trim()
             ? detail.rule.name.trim() : match.displayName,
         fingerprint: detail.fingerprint,
-        document: native.definition
+        document
     };
 }
 
 export async function loadMonsterTemplate(
     match: MonsterSearchMatch, variant?: Variant, announce = true
 ): Promise<MonsterTemplate> {
+    if (!isStatblockSourceId(match.rulesetId) || (match.rulesetId !== nativeRulesetId
+        && (variant || match.category !== "monster"))) {
+        throw new Error("This statblock source does not support native level progression.");
+    }
     const npc = match.category === "originNpcPreset";
     const record = npc ? { name: match.displayName, document: {} as Record<string, unknown>, fingerprint: match.fingerprint }
         : await readNativeMonsterDocument(match);
     const {name, document} = record;
-    const reference = (npc || typeof (document as Record<string, unknown>).progressionId === "string")
+    const reference = match.rulesetId === nativeRulesetId && (npc || typeof document.progressionId === "string")
         ? await loadReference(match.ruleId, match.fingerprint ?? record.fingerprint ?? "",
             variant)
         : undefined;
     if (variant && !reference) throw new Error("This statblock has no authored level progression.");
-    const combatStats = reference?.stats ?? projectMonsterCombatStats(document);
+    const combatStats = reference?.stats ?? projectMonsterCombatStats(document, statblockSources[match.rulesetId].edition);
     if (reference) match = { ...match, fingerprint: match.fingerprint ?? record.fingerprint,
         id: variantTemplateId(match.ruleId, reference) };
     const template: MonsterTemplate = {
@@ -144,7 +148,7 @@ export async function loadNativeMonsterCombatStats(templateId: string): Promise<
     return (await loadSavedMonsterTemplate(templateId))?.combatStats ?? null;
 }
 
-function announceTemplateLink(template: MonsterTemplate): void {
+export function announceTemplateLink(template: MonsterTemplate): void {
     window.dispatchEvent(new CustomEvent("block-initiative:rules-core-template-link", {
         detail: {
             templateId: template.match.id,

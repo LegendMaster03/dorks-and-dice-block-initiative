@@ -1,4 +1,5 @@
-import { getRulesCoreJson, nativeRulesetId } from "./client.js";
+import { getRulesCoreJson, isStatblockSourceId, nativeRulesetId } from "./client.js";
+import type { StatblockSourceId } from "./client.js";
 import { projectMonsterCombatStats } from "../../roster/monster-combat-stats.js";
 import type { MonsterCombatStats } from "../../roster/monster-combat-stats.js";
 
@@ -10,10 +11,11 @@ export type Reference = {
 };
 
 const slug = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/;
-const identity = /^native:(first-party-001):((?:monster|npc-preset)\.[a-z0-9-]+(?:\.[a-z0-9-]+)*)(?:\?(level=(?:1000|[1-9][0-9]{0,2})(?:&(?:preset|origin)=[a-z0-9.-]+)?))?$/;
-export function parseTemplateIdentity(id: string) {
+const identity = /^native:([a-z0-9-]+):((?:monster|npc-preset)\.[a-z0-9-]+(?:\.[a-z0-9-]+)*)(?:\?(level=(?:1000|[1-9][0-9]{0,2})(?:&(?:preset|origin)=[a-z0-9.-]+)?))?$/;
+export function parseTemplateIdentity(id: string): { rulesetId: StatblockSourceId; ruleId: string; variant?: Variant } | null {
     const m = identity.exec(id);
-    if (!m) return null;
+    if (!m || !isStatblockSourceId(m[1]) || (m[1] !== nativeRulesetId
+        && (m[3] || !m[2].startsWith("monster.")))) return null;
     const q = new URLSearchParams(m[3]);
     return { rulesetId: m[1], ruleId: m[2], variant: m[3] ? {
         level: Number(q.get("level")), preset: q.get("preset") ?? undefined, origin: q.get("origin") ?? undefined
