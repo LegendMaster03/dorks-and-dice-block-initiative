@@ -6,6 +6,7 @@ import {
     restoreKaijuRuntimeMetadata
 } from "../combat/kaiju-combat-state";
 import { restoreLegendaryActionRuntime } from "../combat/legendary-actions";
+import { participationChanged, restoreOutOfCombat } from "../combatant-participation";
 import { restoreActedRounds } from "../combatant-turn-markers";
 import {
     restoreCombatantReorderRuntime
@@ -277,6 +278,8 @@ export class EncounterRestoreSession {
             this.lastPreview);
         restoreActedRounds(
             this.saved.actedRounds);
+        restoreOutOfCombat(this.saved.outOfCombat ?? []);
+        window.dispatchEvent(new Event(participationChanged));
         restoreCombatantReorderRuntime(
             this.saved.reorderRuntime);
 

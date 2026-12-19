@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+    cloneRulesCoreLink,
     readAutomaticEncounter,
     readNamedEncounters
 } from "../.test-dist/persistence/encounter-storage.js";
@@ -147,3 +148,17 @@ test("valid empty current named storage does not resurrect legacy saves", () => 
             null);
     });
 });
+
+
+test("restoring old encounters cannot seed current stats from a saved link", () => withStorage(storage => {
+    const link = {templateId: "native:first-party-001:monster.wolf?level=2&preset=wolf",
+        browserLink: {toolSlug: "rules-wiki", toolRelativePath: "/wolf"},
+        combatStats: {referenceNotes: ["bite +3 to hit"]}};
+    const encounter = {...legacyEncounter(), version: 4, rulesCoreLinks: [link]};
+    storage.setItem(automaticV4, JSON.stringify(encounter));
+    storage.setItem(namedV4, JSON.stringify([{id: "qa", name: "QA Wolf", savedAt: encounter.savedAt, encounter}]));
+    const expected = {templateId: link.templateId, browserLink: link.browserLink};
+    assert.deepEqual(cloneRulesCoreLink(link), expected);
+    assert.deepEqual(readAutomaticEncounter().rulesCoreLinks, [expected]);
+    assert.deepEqual(readNamedEncounters()[0].encounter.rulesCoreLinks, [expected]);
+}));

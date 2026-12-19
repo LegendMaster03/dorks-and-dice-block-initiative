@@ -36,6 +36,7 @@ test("v1 encounters migrate to complete v4 defaults", () => {
         migrated.runnerCombat,
         { standard: {}, kaiju: {}, legendary: {} });
     assert.deepEqual(migrated.actedRounds, {});
+    assert.deepEqual(migrated.outOfCombat, []);
     assert.deepEqual(
         migrated.reorderRuntime,
         {
@@ -274,4 +275,16 @@ test("native condition identity survives save normalization independently of enc
     assert.equal(condition.ruleId, "condition.exhaustion");
     assert.equal(condition.level, 2);
     assert.equal(condition.note, "until rest");
+});
+
+
+test("out-of-combat ids survive a save only for actual roster members", () => {
+    const save = normalizeSavedEncounter(legacyEncounter({
+        version: 4, players: [{id: "p1", name: "Warlock"}],
+        enemyGroups: [{groupId:"group",name:"Wolves",members:[{id:"wolf",name:"Wolf"}]}],
+        outOfCombat: ["wolf", "missing", "wolf", null]
+    }));
+    assert.ok(save);
+    assert.deepEqual(save.outOfCombat, ["wolf"]);
+    assert.equal(save.enemyGroups[0].members[0].id, "wolf");
 });

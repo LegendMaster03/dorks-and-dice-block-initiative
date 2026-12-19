@@ -19,6 +19,7 @@ import {
     normalizeRunnerCombat,
     normalizeSavedCombatants
 } from "./encounter-roster-normalizer.js";
+import { normalizeOutOfCombat } from "../combatant-participation.js";
 import type {
     SavedEncounter,
     SavedRunnerCombat,
@@ -117,6 +118,10 @@ export function normalizeSavedEncounter(
         actedRounds:
             normalizeActedRounds(
                 candidate.actedRounds),
+        outOfCombat: normalizeOutOfCombat(candidate.outOfCombat, [
+            ...players, ...kaiju, ...enemyGroups.flatMap(group => group.members),
+            ...otherSides.flatMap(side => side.blocks.flatMap(block => block.members))
+        ].map(combatant => combatant.id)),
         reorderRuntime:
             normalizeReorderRuntime(
                 candidate.reorderRuntime)

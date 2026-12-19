@@ -9,6 +9,7 @@ import {
 } from "../conditions/condition-model";
 import { readKaijuRuntimeMetadata } from "../combat/kaiju-combat-state";
 import { readLegendaryActionRuntime } from "../combat/legendary-actions";
+import { captureOutOfCombat } from "../combatant-participation";
 import { captureActedRounds } from "../combatant-turn-markers";
 import {
     captureCombatantReorderRuntime
@@ -101,6 +102,7 @@ export function captureEncounter(
             captureRunnerCombat(root, context.lastPreview),
         rulesCoreLinks: Array.from(context.rulesCoreLinks),
         actedRounds: captureActedRounds(),
+        outOfCombat: captureOutOfCombat(),
         reorderRuntime:
             captureCombatantReorderRuntime()
     };

@@ -6,11 +6,8 @@
 import {
     normalizeSavedEncounter
 } from "./encounter-migration.js";
-import type {
-    NamedEncounterSave,
-    SavedEncounter,
-    SavedRulesCoreLink
-} from "./encounter-schema";
+import type { NamedEncounterSave, SavedEncounter } from "./encounter-schema";
+export { normalizeRulesCoreLink as cloneRulesCoreLink } from "./encounter-roster-normalizer.js";
 
 const automaticStorageKey =
     "dorks-and-dice:block-initiative:encounter:v4";
@@ -117,34 +114,6 @@ export function writeNamedEncounters(
         return true;
     } catch {
         return false;
-    }
-}
-
-export function cloneRulesCoreLink(
-    value: unknown
-): SavedRulesCoreLink | null {
-    if (!value || typeof value !== "object") {
-        return null;
-    }
-
-    const templateId =
-        (value as { templateId?: unknown })
-            .templateId;
-    if (typeof templateId !== "string"
-        || !templateId.trim()) {
-        return null;
-    }
-
-    try {
-        const cloned = JSON.parse(
-            JSON.stringify(value)
-        ) as Record<string, unknown>;
-        return {
-            ...cloned,
-            templateId: templateId.trim()
-        };
-    } catch {
-        return null;
     }
 }
 
