@@ -4,6 +4,8 @@
  * are handled here, without changing the source monster document.
  */
 
+import type { EncounterAttack } from "../encounter-attack-rolls.js";
+
 export const abilityKeys = ["STR", "DEX", "CON", "INT", "WIS", "CHA"] as const;
 export type AbilityKey = typeof abilityKeys[number];
 
@@ -15,6 +17,7 @@ export interface CombatAbilityStat {
 
 export interface MonsterCombatStats {
     referenceNotes?: string[];
+    attacks?: EncounterAttack[];
     armorClass: string | null;
     touchArmorClass: string | null;
     flatFootedArmorClass: string | null;

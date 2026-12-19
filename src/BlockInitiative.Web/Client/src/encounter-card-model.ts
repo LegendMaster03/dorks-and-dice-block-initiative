@@ -42,6 +42,7 @@ export function mergeMonsterCombatStats(
         resistances: override.resistances ?? base.resistances,
         immunities: override.immunities ?? base.immunities,
         conditionImmunities: override.conditionImmunities ?? base.conditionImmunities,
+        ...(base.attacks ? { attacks: base.attacks } : {}),
         ...(base.referenceNotes ? { referenceNotes: base.referenceNotes } : {}),
         damageReduction: override.damageReduction ?? base.damageReduction
     };

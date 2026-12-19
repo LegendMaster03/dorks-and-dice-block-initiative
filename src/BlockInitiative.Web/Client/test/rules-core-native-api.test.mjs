@@ -243,9 +243,12 @@ test("scaled selections use the consumer contract and reopen their distinct save
     assert.equal(rehydrated.maxHp, 80);
     assert.equal(rehydrated.armorClass, "18");
     assert.equal(rehydrated.abilities.DEX.save, 4);
+    assert.deepEqual(rehydrated.attacks, [{
+        id: "claw", modifier: 6, summary: "claw +6 to hit · 2d6+3 slashing",
+        damage: [{ count: 2, faces: 6, staticModifier: 3, damageTypeId: "slashing" }]
+    }]);
     assert.deepEqual(rehydrated.referenceNotes, [
         "Size: Large", "Base AC: 11", "Exposed Touch AC: 9", "reflex: 5",
-        "claw +6 to hit · 2d6+3 slashing",
         "Fire Breath: 30-ft. cone · DC 14 Reflex · 4d6 Fire · Test control: Movement slows. · 1 per encounter (Dragon Breath pool)",
         "Flight: Authored reference."
     ]);
