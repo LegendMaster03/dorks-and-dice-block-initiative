@@ -350,3 +350,34 @@ test("the target receives a staged typed roll, and only subtract changes its HP"
     store.setItem(sheetDamageDraftKey, "not json");
     assert.equal(takeSheetDamageDraft(store, now), null);
 });
+
+
+test("a native multi-part attack can explicitly send typed results without rolling again", async () => {
+    const {encounterDamageDraftKey,takeEncounterDamageDraft,writeEncounterDamageDraft} = await import("../.test-dist/encounter-damage-draft.js");
+    const data = new Map();
+    window.localStorage = {getItem:key=>data.get(key) ?? null,setItem:(k,v)=>data.set(k,v),removeItem:key=>data.delete(key)};
+    const attack = {id:"bite", modifier:3, summary:"bite",damage:[
+        {count:1,faces:6,staticModifier:2,damageTypeId:"piercing"},
+        {count:0,faces:0,staticModifier:3,damageTypeId:"poison"}
+    ]};
+    const card = renderEncounterAttack(document,attack,"Wolf");
+    const roll = card.querySelector('[aria-label="Roll bite damage"]');
+    const send = card.querySelector('[aria-label="Send bite damage to Sheet"]');
+    assert.equal(send.disabled,true);
+    roll.click();
+    const display = card.querySelector('[role="status"]').textContent;
+    assert.equal(data.has(encounterDamageDraftKey),false);
+    assert.equal(send.disabled,false);
+    send.click();
+    const draft = takeEncounterDamageDraft(window.localStorage,Date.now());
+    assert.deepEqual(draft.parts,[
+        {type:"piercing",total:Number(display.match(/= (\d+) piercing/)[1])},
+        {type:"poison",total:3}
+    ]);
+    assert.equal(draft.action,"Wolf · bite");
+    assert.equal(card.querySelector('[role="status"]').textContent,display);
+    assert.equal(takeEncounterDamageDraft(window.localStorage,Date.now()),null);
+    assert.ok(writeEncounterDamageDraft(window.localStorage,draft,Date.now()));
+    assert.equal(takeEncounterDamageDraft(window.localStorage,draft.createdAt+300000),null);
+    assert.equal(writeEncounterDamageDraft(window.localStorage,{...draft,parts:[{type:"poison",total:-1}]},Date.now()),false);
+});

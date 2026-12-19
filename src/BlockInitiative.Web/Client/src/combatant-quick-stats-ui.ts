@@ -748,7 +748,7 @@ function paintQuickStats(
         notes.open = wasOpen;
         notes.append(summary);
         const list = document.createElement("ul");
-        for (const attack of stats.attacks ?? []) list.append(renderEncounterAttack(document, attack));
+        for (const attack of stats.attacks ?? []) list.append(renderEncounterAttack(document, attack, combatant?.name));
         for (const value of stats.referenceNotes ?? []) {
             const item = document.createElement("li");
             item.textContent = value;
