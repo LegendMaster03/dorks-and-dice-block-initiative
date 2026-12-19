@@ -45,3 +45,5 @@ Saved Rules Core links carry navigation metadata, not previously computed stats.
 ### Character Sheet damage handoff
 
 After a typed damage roll on the Character Sheet, **Send to Tracker** places the latest roll in a browser-local draft for five minutes. In the running encounter, open the intended combatant’s HP popover and choose **Use Sheet damage**. This claims the draft and fills the adjustment amount, but does not change HP. Review the original damage type and amount, adjust for target effects, then subtract. Setup HP, automatic saves, and named encounter saves do not contain the handoff. This does not decide whether an attack hit, apply criticals or defenses, or send data to another device.
+
+Native creature damage rolls can also be sent in the other direction. **Send to Sheet** stages the last roll, including each damage component, in the same browser for five minutes. Open the intended character and choose **Use Tracker damage**. This does not select the character, decide if the attack hit, or apply damage automatically.

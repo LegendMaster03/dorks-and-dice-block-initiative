@@ -1,3 +1,4 @@
+import { parseEncounterDamageDraft, writeEncounterDamageDraft, type EncounterDamageDraft } from "./encounter-damage-draft.js";
 import { D20_ROLL_MODES, formatD20Selection, normalizeD20RollMode, rollD20, rollDie, rollModeLabel } from "./dice/roll-selection.js";
 
 export interface EncounterDamageDice {
@@ -40,17 +41,21 @@ export function projectEncounterAttacks(
 }
 
 export function rollEncounterDamage(parts: EncounterDamageDice[], die = (faces: number) => rollDie("normal", faces).selected): string {
+    return resolveEncounterDamage(parts, die).map(part => part.display).join(" · ");
+}
+
+export function resolveEncounterDamage(parts: EncounterDamageDice[], die = (faces: number) => rollDie("normal", faces).selected) {
     return parts.map(({ count, faces, staticModifier, damageTypeId }) => {
         const rolls = Array.from({ length: count }, () => die(faces));
         const subtotal = rolls.reduce((sum, result) => sum + result, staticModifier);
         const calculation = rolls.length
             ? `[${rolls.join(", ")}]${staticModifier ? " " + signed(staticModifier) : ""} = `
             : "";
-        return `${calculation}${subtotal} ${damageTypeId}`;
-    }).join(" · ");
+        return { type: damageTypeId, total: subtotal, display: `${calculation}${subtotal} ${damageTypeId}` };
+    });
 }
 
-export function renderEncounterAttack(document: Document, attack: EncounterAttack): HTMLLIElement {
+export function renderEncounterAttack(document: Document, attack: EncounterAttack, creatureName?: string): HTMLLIElement {
     const item = document.createElement("li");
     item.append(attack.summary);
     if (attack.modifier === null && !attack.damage) return item;
@@ -84,7 +89,36 @@ export function renderEncounterAttack(document: Document, attack: EncounterAttac
     }
     if (attack.damage) {
         const damage = attack.damage;
-        button("Roll damage", `Roll ${attack.id} damage`, () => `${attack.id}: ${rollEncounterDamage(damage)}`);
+        let draft: EncounterDamageDraft | null = null;
+        const send = document.createElement("button");
+        send.type = "button";
+        send.textContent = "Send to Sheet";
+        send.disabled = true;
+        send.setAttribute("aria-label", `Send ${attack.id} damage to Sheet`);
+        const sent = document.createElement("span");
+        sent.setAttribute("aria-live", "polite");
+        button("Roll damage", `Roll ${attack.id} damage`, () => {
+            const damageRoll = resolveEncounterDamage(damage);
+            const now = Date.now();
+            const action = [creatureName?.trim(), attack.id].filter(Boolean).join(" · ").slice(0, 160);
+            draft = parseEncounterDamageDraft({version: 1, action, parts: damageRoll, createdAt: now}, now);
+            send.disabled = !draft;
+            sent.textContent = "";
+            return `${attack.id}: ${damageRoll.map(part => part.display).join(" · ")}`;
+        });
+        send.addEventListener("click", () => {
+            if (!draft) return;
+            try {
+                const now = Date.now();
+                const ok = writeEncounterDamageDraft(window.localStorage, {...draft, createdAt: now}, now);
+                sent.textContent = ok
+                    ? "On the target’s Sheet, choose Use Tracker damage."
+                    : "Could not send. Enter the roll on the Sheet manually.";
+            } catch {
+                sent.textContent = "Browser storage is unavailable. Enter the roll manually.";
+            }
+        });
+        controls.append(send, sent);
     }
     controls.append(result);
     item.append(controls);
