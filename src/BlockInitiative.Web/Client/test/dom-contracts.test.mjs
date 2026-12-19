@@ -3,6 +3,7 @@ import test from "node:test";
 import { parseHTML } from "linkedom";
 
 import { collectEncounterCards, mountEncounterCardSlot, mountEncounterCardState, removeEncounterCardState, renderEncounterCard, renderEncounterCardMetrics } from "../.test-dist/encounter-card-renderer.js";
+import { sheetDamageDraftKey, writeSheetDamageDraft, takeSheetDamageDraft } from "../.test-dist/sheet-damage-draft.js";
 import { initializeHealthControlUi } from "../.test-dist/health-control-ui.js";
 import { projectEncounterAttacks, renderEncounterAttack, rollEncounterDamage } from "../.test-dist/encounter-attack-rolls.js";
 import { requestEnhancement, shouldEnhanceForAppEvent } from "../.test-dist/render-lifecycle.js";
@@ -310,4 +311,42 @@ test("absent, ambiguous, and invalid attack facts do not produce guessed rolls",
     assert.equal(projectEncounterAttacks([{ profileId: "bite" }, { profileId: "bite" }], []).length, 0);
     const [unverified] = projectEncounterAttacks([{ profileId: "bite" }], []);
     assert.equal(renderEncounterAttack(document, unverified).querySelector("button"), null);
+});
+
+test("the target receives a staged typed roll, and only subtract changes its HP", async () => {
+    const fields = id => `<article class="bi-health-row" data-combatant-id="${id}"><div class="bi-combat-controls">
+      <div class="bi-field" data-combat-field="current-hp"><label>Current HP</label><input type="number" data-combat-field="current-hp" value="11"></div>
+      <div class="bi-field" data-combat-field="max-hp"><label>Max HP</label><input type="number" data-combat-field="max-hp" value="11"></div>
+    </div></article>`;
+    root.innerHTML = fields("wolf") + fields("other");
+    window.localStorage = new Map();
+    const store = window.localStorage;
+    store.getItem = key => store.get(key) ?? null;
+    store.setItem = (key, v) => store.set(key, v);
+    store.removeItem = key => store.delete(key);
+    const now = Date.now();
+    const draft = {version:1,action:"Eldritch Blast",option:"Per beam",type:"force",total:6,createdAt:now};
+    assert.equal(writeSheetDamageDraft(store, draft, now), true);
+    await settle();
+    const wolf = root.querySelector('[data-combatant-id="wolf"]');
+    const other = root.querySelector('[data-combatant-id="other"]');
+    const amount = wolf.querySelector(".bi-hp-adjust input");
+    amount.setCustomValidity = () => {};
+    [...wolf.querySelectorAll("button")].find(button => button.textContent === "Use Sheet damage").click();
+    assert.equal(wolf.querySelector("[data-role='hp-summary']").textContent, "11 / 11");
+    assert.equal(amount.value, "6");
+    assert.match(wolf.querySelector("[role='status']").textContent, /Eldritch Blast · Per beam: 6 force/);
+    assert.equal(takeSheetDamageDraft(store, now), null, "the imported draft is no longer available");
+    amount.value = "3";
+    wolf.querySelector('[aria-label="Subtract HP modifier"]').click();
+    assert.equal(wolf.querySelector("[data-role='hp-summary']").textContent, "8 / 11");
+    assert.equal(other.querySelector("[data-role='hp-summary']").textContent, "11 / 11");
+    assert.equal(amount.value, "");
+    wolf.querySelector('[aria-label="Subtract HP modifier"]').click();
+    assert.equal(wolf.querySelector("[data-role='hp-summary']").textContent, "8 / 11");
+    assert.equal(writeSheetDamageDraft(store, {...draft,total:-1}, now), false);
+    assert.equal(writeSheetDamageDraft(store, draft, now), true);
+    assert.equal(takeSheetDamageDraft(store, now + 300000), null, "old drafts expire");
+    store.setItem(sheetDamageDraftKey, "not json");
+    assert.equal(takeSheetDamageDraft(store, now), null);
 });
