@@ -70,18 +70,23 @@ export function normalizeRulesCoreLinks(
     if (!Array.isArray(value)) return [];
 
     return value.flatMap(raw => {
-        const item = record(raw);
-        if (!item
-            || typeof item.templateId !== "string"
-            || !item.templateId.trim()) {
-            return [];
-        }
-
-        return [{
-            ...item,
-            templateId: item.templateId.trim()
-        } as SavedRulesCoreLink];
+        const link = normalizeRulesCoreLink(raw);
+        return link ? [link] : [];
     });
+}
+
+/** Persist navigation only. Combat statistics must come from Rules Core, not an old save. */
+export function normalizeRulesCoreLink(value: unknown): SavedRulesCoreLink | null {
+    const item = record(value);
+    if (typeof item?.templateId !== "string" || !item.templateId.trim()) return null;
+    const browserLink = record(item.browserLink);
+    return {
+        templateId: item.templateId.trim(),
+        browserLink: typeof browserLink?.toolSlug === "string"
+            && typeof browserLink.toolRelativePath === "string"
+            ? { toolSlug: browserLink.toolSlug, toolRelativePath: browserLink.toolRelativePath }
+            : null
+    };
 }
 
 export function normalizeActedRounds(

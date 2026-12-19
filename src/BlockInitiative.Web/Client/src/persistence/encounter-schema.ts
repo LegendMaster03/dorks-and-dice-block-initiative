@@ -135,8 +135,9 @@ export type SavedRunnerCombat = {
     legendary: Record<string, SavedLegendaryActionsRuntime>;
 };
 
-export type SavedRulesCoreLink = Record<string, unknown> & {
+export type SavedRulesCoreLink = {
     templateId: string;
+    browserLink: Pick<RuleBrowserLink, "toolSlug" | "toolRelativePath"> | null;
 };
 
 export type SavedEncounter = {
