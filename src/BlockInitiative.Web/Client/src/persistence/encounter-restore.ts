@@ -192,7 +192,11 @@ export class EncounterRestoreSession {
                 preview);
 
             this.phase = "await-preview";
-            preview.click();
+            // The restore session alone owns Start and turn replay. Prevent the
+            // normal one-click UX from consuming Start while restore is waiting.
+            preview.dataset.restorePreview = "true";
+            try { preview.click(); }
+            finally { delete preview.dataset.restorePreview; }
         } catch (error) {
             this.fail(error);
         }
