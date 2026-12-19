@@ -28,7 +28,7 @@ export function initializeEncounterSetupPolishUi(): void {
         const element = eventElement(event);
         const preview = element?.closest<HTMLButtonElement>("[data-action='preview']");
         if (!preview || !root.contains(preview)) return;
-        continueAfterPreview = true;
+        continueAfterPreview = preview.dataset.restorePreview !== "true";
         previewReadyToContinue = false;
     }, true);
 

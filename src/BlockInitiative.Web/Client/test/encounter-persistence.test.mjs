@@ -73,6 +73,16 @@ test("restore replays the saved active turn instead of silently starting over", 
     assert.match(coordinator, /Saved encounter restored/);
 });
 
+test("only the restore session starts a restored preview and replays its turns", async () => {
+    const restore = await source("../src/persistence/encounter-restore.ts");
+    const polish = await source("../src/encounter-setup-polish-ui.ts");
+    assert.match(restore,
+        /preview\.dataset\.restorePreview = "true";\s*try \{ preview\.click\(\); \}\s*finally \{ delete preview\.dataset\.restorePreview; \}/);
+    assert.match(polish, /continueAfterPreview = preview\.dataset\.restorePreview !== "true"/);
+    assert.match(polish, /if \(!continueAfterPreview\) return;/);
+    assert.match(restore, /this\.phase = "await-state";[\s\S]*start\.click\(\);/);
+});
+
 test("named encounter saves are separate from automatic recovery", async () => {
     const coordinator = await source("../src/encounter-persistence.ts");
     const storage = await source("../src/persistence/encounter-storage.ts");
