@@ -41,3 +41,7 @@ Initiative requests and responses use `groupId` instead of `allianceId`. This de
 Use **Manage combatant → Mark out of combat** to keep a defeated, fled, or otherwise inactive combatant on the roster without taking turns. **Next block** skips blocks with no participants. Other members of a mixed block can still act. **Return to combat** restores eligibility without rerolling initiative. This is a DM decision, not a rule inferred from 0 HP or from a condition. Automatic and named saves retain the decision. Reset clears it with the encounter.
 
 Saved Rules Core links carry navigation metadata, not previously computed stats. The tracker re-reads the selected creature and scaling parameters when the encounter opens. Current HP, original initiative rolls, and manual overrides remain encounter data and are not reset by the refresh.
+
+### Character Sheet damage handoff
+
+After a typed damage roll on the Character Sheet, **Send to Tracker** places the latest roll in a browser-local draft for five minutes. In the running encounter, open the intended combatant’s HP popover and choose **Use Sheet damage**. This claims the draft and fills the adjustment amount, but does not change HP. Review the original damage type and amount, adjust for target effects, then subtract. Setup HP, automatic saves, and named encounter saves do not contain the handoff. This does not decide whether an attack hit, apply criticals or defenses, or send data to another device.

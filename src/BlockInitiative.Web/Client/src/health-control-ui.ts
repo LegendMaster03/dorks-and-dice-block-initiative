@@ -10,6 +10,7 @@ import {
     parseBoundedNumber,
     TRACKER_LIMITS
 } from "./numeric-input-limits.js";
+import { takeSheetDamageDraft } from "./sheet-damage-draft.js";
 import { registerAfterRender } from "./render-lifecycle.js";
 
 const initializedDocuments = new WeakSet<Document>();
@@ -98,7 +99,7 @@ function enhanceHealthRow(row: HTMLElement): void {
     if (!current || !max) return;
 
     row.dataset.compactHealthReady = "true";
-    controls.replaceWith(buildHealthEditor(current, max));
+    controls.replaceWith(buildHealthEditor(current, max, true));
 }
 
 function syncFullHealthDefault(current: HTMLElement, max: HTMLElement): void {
@@ -141,7 +142,7 @@ function syncFullHealthDefault(current: HTMLElement, max: HTMLElement): void {
     }
 }
 
-function buildHealthEditor(current: HTMLElement, max: HTMLElement): HTMLElement {
+function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDamage = false): HTMLElement {
     renameLabel(current, "Current HP");
     renameLabel(max, "Max HP");
 
@@ -201,6 +202,34 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement): HTMLElement 
     adjust.className = "bi-hp-adjust";
     adjust.append(amount, subtract, add);
     popover.append(direct, adjust);
+    let sheetDamageStaged = false;
+    const sheetStatus = document.createElement("div");
+    if (allowSheetDamage) {
+        const loadSheetDamage = document.createElement("button");
+        loadSheetDamage.type = "button";
+        loadSheetDamage.className = "btn btn-sm btn-outline-secondary";
+        loadSheetDamage.textContent = "Use Sheet damage";
+        sheetStatus.className = "bi-note";
+        sheetStatus.setAttribute("role", "status");
+        loadSheetDamage.onclick = () => {
+            try {
+                const draft = takeSheetDamageDraft(window.localStorage, Date.now());
+                if (!draft) {
+                    sheetStatus.textContent = sheetDamageStaged
+                        ? "The loaded amount is still staged. No newer Sheet roll is available."
+                        : "No unclaimed Sheet damage. Send a roll from the Character Sheet first.";
+                    return;
+                }
+                sheetDamageStaged = true;
+                amountInput.value = String(draft.total);
+                amountInput.dispatchEvent(new Event("input", {bubbles: true}));
+                sheetStatus.textContent = `${draft.action}${draft.option ? " · " + draft.option : ""}: ${draft.total} ${draft.type} damage. Adjust for target effects, then subtract HP.`;
+            } catch {
+                sheetStatus.textContent = "Browser storage is unavailable. Enter the damage manually.";
+            }
+        };
+        popover.append(loadSheetDamage, sheetStatus);
+    }
     wrapper.append(summary, popover);
 
     const currentInput = current.querySelector<HTMLInputElement>("input[type='number']");
@@ -227,7 +256,11 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement): HTMLElement 
 
     popover.addEventListener("pointerdown", event => event.stopPropagation());
     subtract.onclick = () => {
-        applyAdjustment(current, max, amountInput, -1);
+        if (applyAdjustment(current, max, amountInput, -1) && sheetDamageStaged) {
+            sheetDamageStaged = false;
+            amountInput.value = "";
+            sheetStatus.textContent = "Applied to this combatant.";
+        }
         updateSummary();
     };
     add.onclick = () => {
@@ -257,10 +290,10 @@ function displayValue(value: string): string {
     return trimmed === "" ? "—" : trimmed;
 }
 
-function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amountInput: HTMLInputElement, direction: -1 | 1): void {
+function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amountInput: HTMLInputElement, direction: -1 | 1): boolean {
     const currentInput = currentField.querySelector<HTMLInputElement>("input[type='number']");
     const maxInput = maxField.querySelector<HTMLInputElement>("input[type='number']");
-    if (!currentInput) return;
+    if (!currentInput) return false;
 
     const amount = parseBoundedNumber(
         amountInput.value,
@@ -270,7 +303,7 @@ function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amoun
             amountInput.value,
             NON_NEGATIVE_TRACKER_LIMITS) === null) {
         amountInput.reportValidity();
-        return;
+        return false;
     }
 
     const current = parseBoundedNumber(
@@ -297,6 +330,7 @@ function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amoun
     currentInput.value = String(next);
     currentInput.dispatchEvent(new Event("input", { bubbles: true }));
     currentInput.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
 }
 
 function findField(fields: HTMLElement[], fieldKey: string, labelText: string): HTMLElement | undefined {
