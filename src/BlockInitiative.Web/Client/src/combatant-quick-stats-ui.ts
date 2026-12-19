@@ -10,6 +10,7 @@ import {
     pruneActedRounds,
     setCombatantActed
 } from "./combatant-turn-markers";
+import { renderEncounterAttack } from "./encounter-attack-rolls";
 import { defenseRows, mergeMonsterCombatStats } from "./encounter-card-model";
 import { collectEncounterCards, mountEncounterCardSlot, renderEncounterCard } from "./encounter-card-renderer";
 import { abilityKeys } from "./roster/monster-combat-stats";
@@ -680,6 +681,7 @@ function paintQuickStats(
     const signature = JSON.stringify({ stats, initiative, health });
     if (existing?.dataset.quickStatsSignature === signature) return;
 
+    const wasOpen = existing?.querySelector<HTMLDetailsElement>("details")?.open ?? false;
     const panel = existing ?? document.createElement("section");
     panel.className = "bi-quick-stats";
     panel.dataset.quickStatsSignature = signature;
@@ -729,13 +731,15 @@ function paintQuickStats(
         if (defenses.childElementCount) panel.append(defenses);
     }
 
-    if (stats?.referenceNotes?.length) {
+    if (stats?.referenceNotes?.length || stats?.attacks?.length) {
         const notes = document.createElement("details");
         const summary = document.createElement("summary");
         summary.textContent = "Statblock details";
+        notes.open = wasOpen;
         notes.append(summary);
         const list = document.createElement("ul");
-        for (const value of stats.referenceNotes) {
+        for (const attack of stats.attacks ?? []) list.append(renderEncounterAttack(document, attack));
+        for (const value of stats.referenceNotes ?? []) {
             const item = document.createElement("li");
             item.textContent = value;
             list.append(item);
@@ -898,6 +902,7 @@ function installStyles(documentRef: Document): void {
 .block-initiative-app .bi-acted-toggle{display:flex;gap:.35rem;align-items:center;margin-left:auto;white-space:nowrap;font-size:.84rem;font-weight:600}
 .block-initiative-app .bi-acted-toggle input{width:auto!important;min-width:0;padding:0}
 .block-initiative-app .bi-quick-stats,.block-initiative-app .bi-integrated-state,.block-initiative-app .bi-integrated-conditions{flex:1 0 100%;width:100%}
+.block-initiative-app .bi-attack-roll-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin:.25rem 0}
 .block-initiative-app .bi-quick-stats{display:grid;gap:.42rem;padding-top:.48rem;border-top:1px solid var(--bi-border)}
 .block-initiative-app .bi-quick-facts{display:flex;flex-wrap:wrap;gap:.25rem .8rem;font-size:.88rem}
 .block-initiative-app .bi-quick-abilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem .45rem}

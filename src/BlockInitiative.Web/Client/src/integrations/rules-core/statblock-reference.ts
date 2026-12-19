@@ -3,6 +3,8 @@ import type { StatblockSourceId } from "./client.js";
 import { projectMonsterCombatStats } from "../../roster/monster-combat-stats.js";
 import type { MonsterCombatStats } from "../../roster/monster-combat-stats.js";
 
+import { projectEncounterAttacks } from "../../encounter-attack-rolls.js";
+
 export type Variant = { level?: number; preset?: string; origin?: string };
 export type Reference = {
     level: number; minimumLevel: number; maximumLevel: number; preset?: string; origin?: string;
@@ -96,18 +98,12 @@ export async function loadReference(ruleId: string, fingerprint: string, selecti
         const feet = value("movement." + mode);
         return feet === null ? [] : [`${mode} ${feet} ft.`];
     }).join(", ") || null;
+    stats.attacks = projectEncounterAttacks(projection.naturalAttackAccuracy ?? [], projection.naturalAttackProfiles ?? []);
     stats.referenceNotes = [
         ...(projection.sizeId ? [`Size: ${title(projection.sizeId.replace(/^size\./, ""))}`] : []),
         ...(display("ac.base") === null ? [] : [`Base AC: ${display("ac.base")}`]),
         ...(display("ac.touch-flat-footed") === null ? [] : [`Exposed Touch AC: ${display("ac.touch-flat-footed")}`]),
         ...["fortitude","reflex","will"].flatMap(save => display("save." + save) === null ? [] : [`${save}: ${display("save." + save)}`]),
-        ...(projection.naturalAttackAccuracy ?? []).map(a => {
-            const profile = projection.naturalAttackProfiles?.find(row => row.profileId === a.profileId);
-            const damage = profile?.damageDice?.map(d =>
-                `${d.count ? `${d.count}d${d.faces}${d.staticModifier ? (d.staticModifier > 0 ? "+" : "") + d.staticModifier : ""}` : d.staticModifier} ${d.damageTypeId}`
-            ).join(" + ");
-            return `${a.profileId}${typeof a.modifier === "number" ? ` ${a.modifier >= 0 ? "+" : ""}${a.modifier} to hit` : ""}${damage ? ` · ${damage}` : ""}`;
-        }),
         ...(projection.levelAbilities ?? []).map(a => [
             `${title(a.id)}: ${a.lengthFeet}-ft. ${a.shape}${a.widthFeet ? `, ${a.widthFeet} ft. wide` : ""}`,
             `DC ${a.saveDc} ${title(a.saveId)}`,

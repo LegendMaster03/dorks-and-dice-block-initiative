@@ -4,6 +4,7 @@ import { parseHTML } from "linkedom";
 
 import { collectEncounterCards, mountEncounterCardSlot, mountEncounterCardState, removeEncounterCardState, renderEncounterCard, renderEncounterCardMetrics } from "../.test-dist/encounter-card-renderer.js";
 import { initializeHealthControlUi } from "../.test-dist/health-control-ui.js";
+import { projectEncounterAttacks, renderEncounterAttack, rollEncounterDamage } from "../.test-dist/encounter-attack-rolls.js";
 import { requestEnhancement, shouldEnhanceForAppEvent } from "../.test-dist/render-lifecycle.js";
 
 const { window, document } = parseHTML("<html><head></head><body><div id='tool-root' class='block-initiative-app'></div></body></html>");
@@ -276,4 +277,37 @@ test("already-ordered card slots are never reattached on a subsequent render", (
     assert.equal(appends, 0, "re-render must not detach a focused metric input");
     assert.equal(health.parentElement, metrics);
     card.remove();
+});
+
+test("native Bite has separate labeled attack and damage rolls without changing HP", () => {
+    const dice = { count: 1, faces: 6, staticModifier: 2, damageTypeId: "piercing" };
+    const [attack] = projectEncounterAttacks([{ profileId: "bite", modifier: 3 }],
+        [{ profileId: "bite", damageDice: [dice] }]);
+    const card = renderEncounterAttack(document, attack);
+    const attackButton = card.querySelector('[aria-label="Roll bite attack"]');
+    const damageButton = card.querySelector('[aria-label="Roll bite damage"]');
+    const result = card.querySelector('[role="status"]');
+    assert.match(card.textContent, /bite \+3 to hit · 1d6\+2 piercing/);
+    assert.deepEqual([...card.querySelectorAll("option")].map(option => option.value),
+        ["normal", "advantage", "disadvantage", "emphasis"]);
+    attackButton.click();
+    assert.match(result.textContent, /bite: d20 \d+ \+3 = \d+/);
+    damageButton.click();
+    assert.match(result.textContent, /bite: \[[1-6]\] \+2 = [3-8] piercing/);
+    assert.equal(rollEncounterDamage([dice, {count: 0, faces: 0, staticModifier: 3, damageTypeId: "poison"}], () => 4),
+        "[4] +2 = 6 piercing · 3 poison");
+});
+
+test("absent, ambiguous, and invalid attack facts do not produce guessed rolls", () => {
+    const dice = { count: 1, faces: 6, staticModifier: 0, damageTypeId: "piercing" };
+    const [attack] = projectEncounterAttacks([{ profileId: "bite", modifier: 0 }], [{
+        profileId: "bite", damageDice: [dice, { ...dice, faces: 0 }]
+    }]);
+    const card = renderEncounterAttack(document, attack);
+    assert.match(card.textContent, /\+0 to hit/);
+    assert.ok(card.querySelector('[aria-label="Roll bite attack"]'));
+    assert.equal(card.querySelector('[aria-label="Roll bite damage"]'), null);
+    assert.equal(projectEncounterAttacks([{ profileId: "bite" }, { profileId: "bite" }], []).length, 0);
+    const [unverified] = projectEncounterAttacks([{ profileId: "bite" }], []);
+    assert.equal(renderEncounterAttack(document, unverified).querySelector("button"), null);
 });
