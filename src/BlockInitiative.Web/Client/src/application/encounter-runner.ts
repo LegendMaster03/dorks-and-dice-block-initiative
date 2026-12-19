@@ -17,6 +17,9 @@ import {
     setEncounterRunnerMutationLock
 } from "./runner-session-events";
 
+import { hasParticipant, participationChanged } from "../combatant-participation";
+import { advanceToParticipant } from "./runner-participation";
+
 type RunnerSession = {
     request: InitiativePreviewRequest;
     preview: InitiativePreviewResponse;
@@ -49,6 +52,7 @@ export class EncounterRunnerController {
     public constructor(
         private readonly options: EncounterRunnerOptions
     ) {
+        window.addEventListener(participationChanged, () => this.syncActionAvailability());
         onEncounterRunnerSessionReplacement(
             detail => {
                 this.session = {
@@ -190,11 +194,8 @@ export class EncounterRunnerController {
         const stateUrl = this.options.getStateUrl();
         if (!stateUrl || !this.session || !this.beginTransition()) return;
 
-        const active =
-            this.session.state.blocks.find(
-                block => block.id === this.session!.state.activeBlockId);
-        const anchor = active?.memberOrder[0];
-        if (!anchor) {
+        const session = this.session;
+        if (!session.state.blocks.some(block => hasParticipant(block))) {
             this.endTransition();
             return;
         }
@@ -203,23 +204,20 @@ export class EncounterRunnerController {
             '<section class="card card-body">Advancing encounter…</section>';
 
         try {
-            const result =
-                await requestInitiativeTurnState(
-                    stateUrl,
-                    {
-                        ...this.session.request,
-                        advanceCount: 1,
-                        resumeRound:
-                            this.session.state.round,
-                        resumeActiveCombatantId:
-                            anchor,
-                        resumeCyclicMergeCompleted:
-                            this.session.state
-                                .cyclicMergeCompleted
-                    });
+            const result = await advanceToParticipant(session.state, cursor => {
+                const anchor = cursor.blocks.find(block => block.id === cursor.activeBlockId)?.memberOrder[0];
+                if (!anchor) throw new Error("The current block has no turn anchor.");
+                return requestInitiativeTurnState(stateUrl, {
+                    ...session.request,
+                    advanceCount: 1,
+                    resumeRound: cursor.round,
+                    resumeActiveCombatantId: anchor,
+                    resumeCyclicMergeCompleted: cursor.cyclicMergeCompleted
+                });
+            });
+            if (!result) return;
 
-            this.history.push(
-                this.session.state);
+            this.history.push(session.state);
             this.session = {
                 ...this.session,
                 request:
@@ -501,7 +499,11 @@ export class EncounterRunnerController {
             previous.disabled =
                 blocked || this.history.length === 0;
         }
-        if (next) next.disabled = blocked;
+        if (next) {
+            const hasNext = this.session?.state.blocks.some(block => hasParticipant(block)) ?? false;
+            next.disabled = blocked || !hasNext;
+            next.title = hasNext ? "" : "Return a combatant to combat to advance.";
+        }
         if (edit) edit.disabled = blocked;
     }
 
@@ -522,7 +524,8 @@ export class EncounterRunnerController {
         next.className = "btn btn-primary";
         next.dataset.action = "next-turn";
         next.textContent = "Next block";
-        next.disabled = this.isMutationBlocked;
+        next.disabled = this.isMutationBlocked
+            || !this.session?.state.blocks.some(block => hasParticipant(block));
         next.onclick = () => void this.advance();
 
         actions.append(previous, next);

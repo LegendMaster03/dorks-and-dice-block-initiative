@@ -454,7 +454,7 @@ test("combatant reorder locks runner navigation until its async replacement fini
     assert.match(runner, /onEncounterRunnerMutationLock/);
     assert.match(runner, /mutationLocks = new Set<string>/);
     assert.match(runner, /blocked \|\| this\.history\.length === 0/);
-    assert.match(runner, /if \(next\) next\.disabled = blocked/);
+    assert.match(runner, /next\.disabled = blocked \|\| !hasNext/);
     assert.match(runner, /if \(edit\) edit\.disabled = blocked/);
     assert.match(
         reorder,

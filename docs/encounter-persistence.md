@@ -35,3 +35,9 @@ The implementation uses the explicit Block Initiative render/event lifecycle. It
 ### Combat Group identifier cutover
 
 Initiative requests and responses use `groupId` instead of `allianceId`. This development-only breaking rename intentionally does not migrate prior saved initiative state containing the old field. Existing test encounters may need to be recreated. Tactical-group identifiers and roster group identifiers retain their existing independent meanings.
+
+### Participation and statblock refresh
+
+Use **Manage combatant → Mark out of combat** to keep a defeated, fled, or otherwise inactive combatant on the roster without taking turns. **Next block** skips blocks with no participants. Other members of a mixed block can still act. **Return to combat** restores eligibility without rerolling initiative. This is a DM decision, not a rule inferred from 0 HP or from a condition. Automatic and named saves retain the decision. Reset clears it with the encounter.
+
+Saved Rules Core links carry navigation metadata, not previously computed stats. The tracker re-reads the selected creature and scaling parameters when the encounter opens. Current HP, original initiative rolls, and manual overrides remain encounter data and are not reset by the refresh.

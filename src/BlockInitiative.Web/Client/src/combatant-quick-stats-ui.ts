@@ -10,6 +10,7 @@ import {
     pruneActedRounds,
     setCombatantActed
 } from "./combatant-turn-markers";
+import { hasParticipant, isOutOfCombat, participationChanged, pruneOutOfCombat } from "./combatant-participation";
 import { renderEncounterAttack } from "./encounter-attack-rolls";
 import { defenseRows, mergeMonsterCombatStats } from "./encounter-card-model";
 import { collectEncounterCards, mountEncounterCardSlot, renderEncounterCard } from "./encounter-card-renderer";
@@ -86,10 +87,9 @@ export function initializeCombatantQuickStatsUi(): void {
 
     window.addEventListener("block-initiative:preview", event => {
         lastPreview = (event as CustomEvent<PreviewDetail>).detail ?? null;
-        pruneActedRounds(new Set(
-            lastPreview?.response.orderedCombatants
-                .map(combatant => combatant.id)
-            ?? []));
+        const validIds = new Set(lastPreview?.response.orderedCombatants.map(combatant => combatant.id) ?? []);
+        pruneActedRounds(validIds);
+        pruneOutOfCombat(validIds);
         requestEnhancement();
     });
 
@@ -109,6 +109,8 @@ export function initializeCombatantQuickStatsUi(): void {
         }
         requestEnhancement();
     });
+
+    window.addEventListener(participationChanged, () => requestEnhancement());
 
     // The base application still owns encounter state and progression. This
     // early hook only changes the presentation from an active-block-only view
@@ -280,6 +282,13 @@ function applyActivePresentation(root: HTMLElement): void {
     const activeId = lastState?.response.activeBlockId ?? null;
     for (const block of root.querySelectorAll<HTMLElement>("[data-runner-block]")) {
         block.classList.toggle("bi-active", block.dataset.blockId === activeId);
+        const info = lastState?.response.blocks.find(candidate => candidate.id === block.dataset.blockId);
+        const header = block.querySelector<HTMLElement>(".bi-runner-block-number");
+        if (header && info) {
+            const number = Number(block.dataset.blockIndex) + 1;
+            const label = `Block ${number}${hasParticipant(info) ? "" : " · No participating combatants"}`;
+            if (header.textContent !== label) header.textContent = label;
+        }
     }
     for (const chip of root.querySelectorAll<HTMLElement>(".bi-block-jump[data-block-id]")) {
         chip.classList.toggle("active", showActiveBlock && chip.dataset.blockId === activeId);
@@ -650,6 +659,7 @@ function ensureActedControl(row: HTMLElement, combatantId: string, round: number
 
     const input = label.querySelector<HTMLInputElement>("input[data-role='acted-toggle']")!;
     input.checked = isCombatantActed(combatantId, round);
+    input.disabled = isOutOfCombat(combatantId);
     input.setAttribute("aria-label", `Mark combatant as acted in round ${round}`);
     input.onchange = () => {
         setCombatantActed(

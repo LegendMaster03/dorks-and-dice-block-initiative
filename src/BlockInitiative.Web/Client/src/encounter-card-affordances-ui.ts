@@ -4,6 +4,8 @@
  * events; stateful combat data is owned by the corresponding feature modules.
  */
 
+import { isOutOfCombat, participationChanged, setOutOfCombat } from "./combatant-participation";
+import { isEncounterRunnerMutationLocked } from "./application/runner-session-events";
 import { mountEncounterCardSlot } from "./encounter-card-renderer";
 import { ensureRunnerConditionEditor } from "./conditions/condition-tracking-ui";
 import { registerAfterRender, requestEnhancement } from "./render-lifecycle";
@@ -50,6 +52,7 @@ function enhance(root: HTMLElement): void {
         const combatant = byId.get(combatantId);
         if (combatant) ensureInitiativeDisplay(card, combatant);
         ensureContextMenu(root, card, combatantId);
+        paintParticipation(card, combatantId);
         suppressDuplicateInitiativeFact(card);
         refreshConditionPresentation(card);
     }
@@ -103,7 +106,18 @@ function ensureContextMenu(root: HTMLElement, card: HTMLElement, combatantId: st
         const note = document.createElement("div");
         note.className = "bi-note";
         note.textContent = "Track conditions here. Block Initiative does not enforce condition effects.";
-        menu.append(heading, note);
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "btn btn-sm btn-outline-secondary bi-participation-action";
+        action.onclick = () => {
+            if (isEncounterRunnerMutationLocked()) return;
+            setOutOfCombat(combatantId, !isOutOfCombat(combatantId));
+            closeAllCardMenus(card.ownerDocument);
+            trigger.focus();
+            window.dispatchEvent(new Event(participationChanged));
+            window.dispatchEvent(new Event("block-initiative:combat-state-change"));
+        };
+        menu.append(action, heading, note);
 
         trigger.onclick = event => {
             event.stopPropagation();
@@ -130,6 +144,24 @@ function ensureContextMenu(root: HTMLElement, card: HTMLElement, combatantId: st
     const editor = ensureRunnerConditionEditor(root, combatantId);
     if (editor.parentElement !== conditionSection) {
         conditionSection.replaceChildren(editor);
+    }
+}
+
+function paintParticipation(card: HTMLElement, id: string): void {
+    const out = isOutOfCombat(id);
+    const action = card.querySelector<HTMLButtonElement>(".bi-participation-action");
+    if (action) action.textContent = out ? "Return to combat" : "Mark out of combat";
+    card.classList.toggle("bi-out-of-combat", out);
+    const identity = card.querySelector<HTMLElement>("[data-card-slot='identity']");
+    if (!identity) return;
+    const existing = identity.querySelector(".bi-participation-marker");
+    if (!out) {
+        existing?.remove();
+    } else if (!existing) {
+        const badge = document.createElement("span");
+        badge.className = "bi-participation-marker";
+        badge.textContent = "Out of combat";
+        identity.append(badge);
     }
 }
 
@@ -207,6 +239,10 @@ function installStyles(documentRef: Document): void {
     const style = documentRef.createElement("style");
     style.dataset.role = "encounter-card-affordances-ui-style";
     style.textContent = `
+.block-initiative-app .bi-participation-action{display:block;margin-bottom:.55rem}
+.block-initiative-app .bi-participation-marker{display:inline-block;margin-inline-start:.4rem;font-size:.72rem;font-weight:700;color:inherit;border:1px solid currentColor;border-radius:.3rem;padding:.06rem .3rem}
+.block-initiative-app .bi-out-of-combat{border-style:dashed}
+
 .block-initiative-app .bi-card-initiative{display:grid;justify-items:end;align-content:start;min-width:3.2rem;margin-left:auto;font-variant-numeric:tabular-nums}
 .block-initiative-app .bi-card-initiative-total{font-size:1.45rem;line-height:1;font-weight:800}
 .block-initiative-app .bi-acted-toggle{margin-left:.3rem}

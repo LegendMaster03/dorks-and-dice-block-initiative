@@ -156,6 +156,7 @@ export type SavedEncounter = {
     runnerCombat: SavedRunnerCombat;
     rulesCoreLinks: SavedRulesCoreLink[];
     actedRounds: Record<string, number[]>;
+    outOfCombat?: string[];
     reorderRuntime: CombatantReorderRuntimeSnapshot;
 };
 
