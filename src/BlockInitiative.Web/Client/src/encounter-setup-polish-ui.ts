@@ -201,7 +201,7 @@ function ensureArmorClassHeaders(root: HTMLElement): void {
 
         const label = document.createElement("span");
         label.dataset.role = "setup-ac-header";
-        label.textContent = "Armor Class";
+        label.textContent = "Standard AC";
 
         const hp = Array.from(header.children)
             .find(child => child.textContent?.trim() === "HP")
