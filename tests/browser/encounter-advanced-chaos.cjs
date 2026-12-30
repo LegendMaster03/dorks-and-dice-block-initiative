@@ -34,6 +34,7 @@ const {chromium}=createRequire(path.resolve(__dirname,"../../src/BlockInitiative
  assert.equal(await card.locator('[data-combat-setup="standard"]').isVisible(),false);
  const field=(scope,label,tag="input")=>scope.locator(".bi-field").filter({has:p.locator("label").filter({hasText:new RegExp("^"+label+"$")})}).locator(tag);
  await field(config,"Chaos Threshold").fill("100");
+ assert.equal(await field(config,"Current Chaos").inputValue(),"100");
  await field(config,"Finishing Blow").fill("30");
  await config.locator('[data-field="behaviour-phase"]').fill("Guarded");
  await config.getByRole("button",{name:"+ Area",exact:true}).click();
@@ -41,9 +42,22 @@ const {chromium}=createRequire(path.resolve(__dirname,"../../src/BlockInitiative
  for(const [i,name,hp] of [[0,"Eye",20],[1,"Shell",35]]){
    const a=area.nth(i);await field(a,"Name").fill(name);await field(a,"Max HP").fill(String(hp));
    await field(a,"Targeting and defenses","textarea").fill("AC "+(15+i)+"; target only when exposed");
+   assert.equal(await field(a,"Current HP").inputValue(),String(hp));
    await field(a,"Effect when exploited","textarea").fill("Feature "+i+" is disabled. Deal 2d6 fire damage.");
  }
+ await field(area.nth(0),"Current HP").fill("12");
+ await field(area.nth(0),"Max HP").fill("25");
+ assert.equal(await field(area.nth(0),"Current HP").inputValue(),"12");
+ await field(area.nth(0),"Max HP").fill("20");
+ await field(area.nth(0),"Current HP").fill("");
+ await field(area.nth(0),"Current HP").press("Tab");
+ assert.equal(await field(area.nth(0),"Current HP").inputValue(),"20");
  await area.nth(0).getByLabel("Targetable now").uncheck();
+ // Recovery must work before starting, not only for a running encounter.
+ await p.waitForTimeout(650); await p.reload(); await config.waitFor({state:"visible"});
+ assert.equal(await field(config,"Current Chaos").inputValue(),"100");
+ assert.equal(await field(area.nth(0),"Current HP").inputValue(),"20");
+ assert.equal(await field(area.nth(1),"Current HP").inputValue(),"35");
  await setup.locator('[data-action="preview"]').click();
  const runner=p.locator(".bi-encounter-workspace"),inspector=runner.locator('[data-role="combatant-inspector"]');
  await runner.waitFor();await runner.getByRole("button",{name:"Inspect QA Colossus"}).click();

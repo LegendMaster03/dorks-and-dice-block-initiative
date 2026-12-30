@@ -311,6 +311,7 @@ export function ensureKaijuCombatSetup(
                 if (state.chaosCurrent === null
                     || state.chaosCurrent === oldMax) {
                     state.chaosCurrent = value;
+                    syncCurrentDefault(basics, "chaos-current", value);
                 }
                 void evaluateKaiju(
                     combatantId,
@@ -321,9 +322,10 @@ export function ensureKaijuCombatSetup(
             undefined,
             NON_NEGATIVE_TRACKER_LIMITS),
         numberField("Current Chaos", state.chaosCurrent, value => {
-            state.chaosCurrent = value;
+            state.chaosCurrent = value ?? state.chaosMax;
+            if (value === null) syncCurrentDefault(basics, "chaos-current", state.chaosCurrent, true);
             void evaluateKaiju(combatantId, state, root, false);
-        }),
+        }, "chaos-current"),
         numberField(
             "Finishing Blow",
             state.finishingBlowTarget,
@@ -340,6 +342,9 @@ export function ensureKaijuCombatSetup(
         textareaField("Defeat and aftermath timing", state.defeatReference, value => { state.defeatReference = value; })
     );
 
+    basics.querySelector<HTMLInputElement>("input[data-combat-field='chaos-current']")?.addEventListener("blur", () => {
+        syncCurrentDefault(basics, "chaos-current", state.chaosCurrent);
+    });
     const phase = panel.querySelector<HTMLInputElement>("[data-field='behaviour-phase']")!;
     phase.value = state.behaviourPhase;
     phase.addEventListener("input", () => {
@@ -430,6 +435,11 @@ export function syncKaijuCombatState(
     }
 }
 
+function syncCurrentDefault(scope: HTMLElement, key: string, value: number | null, preserveActiveEdit = false): void {
+    const input = scope.querySelector<HTMLInputElement>(`input[data-combat-field='${key}']`);
+    if (input && (!preserveActiveEdit || input !== document.activeElement)) input.value = value === null ? "" : String(value);
+}
+
 function renderSetupAreas(
     list: HTMLElement,
     state: KaijuState,
@@ -460,6 +470,7 @@ function renderSetupAreas(
                     if (area.currentHp === null
                         || area.currentHp === oldMax) {
                         area.currentHp = value;
+                        syncCurrentDefault(grid, "area-current", value);
                     }
                     void evaluateKaiju(
                         kaijuId,
@@ -470,15 +481,19 @@ function renderSetupAreas(
                 undefined,
                 NON_NEGATIVE_TRACKER_LIMITS),
             numberField("Current HP", area.currentHp, value => {
-                area.currentHp = value;
+                area.currentHp = value ?? area.maxHp;
+                if (value === null) syncCurrentDefault(grid, "area-current", area.currentHp, true);
                 void evaluateKaiju(kaijuId, state, root, false);
-            }),
+            }, "area-current"),
             textareaField("Effect when exploited", area.exploitationEffect, value => {
                 area.exploitationEffect = value;
             }),
             textareaField("Targeting and defenses", area.targetingReference, value => { area.targetingReference = value; })
         );
 
+        grid.querySelector<HTMLInputElement>("input[data-combat-field='area-current']")?.addEventListener("blur", () => {
+            syncCurrentDefault(grid, "area-current", area.currentHp);
+        });
         const controls = row.querySelector<HTMLElement>(".bi-combat-controls")!;
         controls.append(
             checkField("Targetable now", area.targetable, value => {
