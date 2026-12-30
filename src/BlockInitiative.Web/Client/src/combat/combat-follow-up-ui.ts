@@ -37,10 +37,10 @@ export function renderCombatFollowUps(
         form.append(actor,text,timing,roundLabel,save,cancel,error);details.append(summary,list,form);
         const due=document.createElement("div");due.dataset.role="follow-up-due";due.setAttribute("aria-live","polite");
         panel.append(add,details,due);title.append(panel);
-        add.onclick=()=>{details.open=true;form.hidden=false;const selected=panel!.dataset.selectedId;
+        add.onclick=()=>{details.hidden=false;details.open=true;form.hidden=false;const selected=panel!.dataset.selectedId;
             if(selected&&[...actor.options].some(o=>o.value===selected))actor.value=selected;
             dueRound.value=panel!.dataset.round??"1";text.focus();};
-        cancel.onclick=()=>{form.hidden=true;text.value="";error.textContent="";};
+        cancel.onclick=()=>{form.hidden=true;text.value="";error.textContent="";changed();};
         save.onclick=()=>{
             const description=text.value.trim(),target=actor.value,due=Number(dueRound.value);
             const scheduled=timing.value!=="manual"&&timing.value!=="damage";
@@ -68,6 +68,7 @@ export function renderCombatFollowUps(
         item,actor:actorById.get(item.combatantId)!,due:followUpDue(item,round,activeOrder,actorById.get(item.combatantId)!.order)
     })).sort((a,b)=>Number(b.due)-Number(a.due));
     const due=queue.filter(row=>row.due),summary=panel.querySelector<HTMLElement>("[data-role='follow-up-summary']")!;
+    summary.parentElement!.hidden=queue.length===0&&form.hidden;
     summary.textContent=queue.length? `Follow-ups (${queue.length}; ${due.length} due)`:"Follow-ups";
     const dueText=panel.querySelector<HTMLElement>("[data-role='follow-up-due']")!;
     dueText.textContent=due.length?due.slice(0,2).map(row=>row.actor.name+": "+row.item.text).join(" · ")+(due.length>2?` · +${due.length-2} more`:""):"";

@@ -170,6 +170,16 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await inspector.getByText("A target must obey the command on a failed save.").waitFor();
  await runner.getByRole("button",{name:"Inspect Test Mage"}).click();
  await inspector.getByText("Arcane Bolt",{exact:true}).waitFor();
+ // A taller turn header must not cover the inspector or its section links.
+ await page.evaluate(()=>{
+   const title=document.querySelector(".bi-workspace-title");
+   window.scrollTo(0,title.getBoundingClientRect().top+window.scrollY+10);
+ });
+ await page.waitForFunction(()=>{
+   const header=document.querySelector(".bi-workspace-title").getBoundingClientRect();
+   const inspector=document.querySelector(".bi-combatant-inspector").getBoundingClientRect();
+   return inspector.top>=header.bottom-1;
+ });
  const actionsJump=inspector.getByRole("button",{name:"Jump to Actions",exact:true});
  await actionsJump.scrollIntoViewIfNeeded();
  const pageScroll=await page.evaluate(()=>window.scrollY);

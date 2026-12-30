@@ -31,6 +31,8 @@ export function initializeEncounterWorkspace(): void {
     let selectedId: string | null = null;
     let previousSelection: HTMLElement | null = null;
     let expanded = false;
+    let observedTitle: HTMLElement | null=null;
+    let toolbarObserver: ResizeObserver | null=null;
 
     const update = (): void => {
         const setup = root.querySelector<HTMLElement>("[data-role='setup']");
@@ -44,6 +46,7 @@ export function initializeEncounterWorkspace(): void {
         }
         const runner = root.querySelector<HTMLElement>("[data-role='results'] > section:has([data-runner-blocks])");
         if (!runner || !state?.response || !preview?.response) {
+            toolbarObserver?.disconnect();observedTitle=null;
             if (previousSelection) setEncounterCardDetailHost(previousSelection, null);
             previousSelection = null;
             root.classList.remove("bi-running-workspace");
@@ -184,13 +187,32 @@ export function initializeEncounterWorkspace(): void {
             card.classList.toggle("bi-inspected", focused);
             card.querySelector("[data-action='inspect-combatant']")?.setAttribute("aria-pressed", String(focused));
         }
-        renderInspectorSummary(inspector, selected, selectedId ? byId.get(selectedId)?.name ?? null : null);
+        const selectedName=selectedId?byId.get(selectedId)?.name??null:null;
+        const inspectorTitle=inspector.querySelector<HTMLElement>(".bi-inspector-header h3");
+        if(inspectorTitle)inspectorTitle.textContent=selectedName??"Combatant details";
+        renderInspectorSummary(inspector, selected, selectedName);
         updateInspectorNavigation(inspector);
         inspector.hidden = !selected;
         const hiddenStats = root.classList.contains("bi-stats-hidden");
-        if(title)renderCombatFollowUps(title,preview.response.orderedCombatants.map(actor=>({
-            id:actor.id,name:actor.name,order:current.blocks.findIndex(block=>block.memberOrder.includes(actor.id))
-        })),current.round,activeIndex,selectedId,hiddenStats);
+        if(title){
+            renderCombatFollowUps(title,preview.response.orderedCombatants.map(actor=>({
+                id:actor.id,name:actor.name,order:current.blocks.findIndex(block=>block.memberOrder.includes(actor.id))
+            })),current.round,activeIndex,selectedId,hiddenStats);
+            // The follow-up queue can change the sticky turn header height.
+            // Keep the docked inspector and turn list below it, not underneath.
+            const measure=()=>{
+                const advance=runner.querySelector<HTMLElement>(":scope > .bi-actions.bi-primary");
+                const height=Math.ceil(Math.max(title.getBoundingClientRect().height,advance?.getBoundingClientRect().height??0))+8;
+                runner.style.setProperty("--bi-turn-toolbar-height",height+"px");
+            };
+            if(observedTitle!==title){
+                toolbarObserver?.disconnect();observedTitle=title;
+                if(typeof ResizeObserver!=="undefined"){
+                    toolbarObserver=new ResizeObserver(measure);toolbarObserver.observe(title);
+                }
+            }
+            measure();
+        }
         // Hide stats is the existing player-facing view, not just a compact
         // layout. Do not expose the selected combatant's DM-only controls.
         for (const button of runner.querySelectorAll<HTMLButtonElement>(".bi-card-condition-summary button")) {
@@ -333,10 +355,8 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
     if (summary.dataset.signature === signature && summary.dataset.combatantId === card.dataset.combatantId) return;
     summary.dataset.signature = signature;
     summary.dataset.combatantId = card.dataset.combatantId;
-    const identity = document.createElement("strong");
-    identity.className = "bi-inspector-name";
-    identity.textContent = name ?? card.querySelector(".bi-runner-member-identity strong")?.textContent ?? "Combatant";
-    const content: HTMLElement[] = [identity];
+    // The selected name stays in the sticky inspector header while scrolling.
+    const content: HTMLElement[] = [];
     if (health) {
         const row = document.createElement("div");
         row.className = "bi-inspector-health";

@@ -173,14 +173,14 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-encounter-workspace .bi-runner-view-controls{grid-area:controls;justify-content:flex-end;margin:0;gap:.35rem;min-width:0}
 .block-initiative-app.bi-workspace .bi-encounter-workspace>[data-role='reorder-hint']{grid-area:hint;font-size:.75rem;margin:0;padding:0 .2rem}
 .block-initiative-app.bi-workspace .bi-encounter-workspace>[data-role='reorder-status']{grid-area:notice}
-.block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-sequence{grid-area:nav;display:grid;align-items:start;gap:.4rem;align-content:start;padding:.65rem;border:1px solid var(--bi-line);border-radius:.65rem;background:var(--bi-panel);min-width:0;position:sticky;top:6rem}
+.block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-sequence{grid-area:nav;display:grid;align-items:start;gap:.4rem;align-content:start;padding:.65rem;border:1px solid var(--bi-line);border-radius:.65rem;background:var(--bi-panel);min-width:0;position:sticky;top:calc(var(--bi-sticky-top) + var(--bi-turn-toolbar-height,6rem));max-height:calc(100dvh - var(--bi-turn-toolbar-height,6rem) - .75rem);overflow-y:auto}
 .block-initiative-app.bi-workspace .bi-workspace-nav-heading{font-size:.87rem;margin:0 .1rem .25rem}
 .block-initiative-app.bi-workspace .bi-block-jump{border:1px solid var(--bi-line);border-left:3px solid var(--bi-side,var(--bi-line));border-radius:.4rem;text-align:left;padding:.5rem .5rem;display:grid;gap:.16rem;color:inherit;white-space:normal;min-width:0}
 .block-initiative-app.bi-workspace .bi-block-jump>strong{font-size:.81rem;font-weight:650}
 .block-initiative-app.bi-workspace .bi-block-jump>small{font-size:.73rem;font-weight:500;color:var(--bs-secondary-color,currentColor)}
 .block-initiative-app.bi-workspace .bi-block-jump.active{border-color:var(--bi-accent);background:var(--bi-accent-soft)}
 .block-initiative-app.bi-workspace .bi-runner-blocks{grid-area:blocks;gap:.6rem;min-width:0}
-.block-initiative-app.bi-workspace .bi-runner-block{padding:0;gap:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.55rem;scroll-margin-top:6.5rem}
+.block-initiative-app.bi-workspace .bi-runner-block{padding:0;gap:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.55rem;scroll-margin-top:calc(var(--bi-sticky-top) + var(--bi-turn-toolbar-height,6rem))}
 .block-initiative-app.bi-workspace .bi-runner-block.bi-active{border-color:var(--bi-accent);box-shadow:0 0 0 1px var(--bi-accent);border-width:1px}
 .block-initiative-app.bi-workspace .bi-runner-block-head{background:var(--bi-raised);border-left:4px solid var(--bi-side,var(--bi-line));border-radius:.5rem .5rem 0 0;padding:.45rem .65rem;gap:.45rem;align-items:center}
 .block-initiative-app.bi-workspace .bi-runner-block.bi-active .bi-runner-block-head{background:var(--bi-accent-soft)}
@@ -252,14 +252,14 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-standard-workspace .bi-runner-block.bi-active .bi-runner-member{background:var(--bi-accent-soft);box-shadow:inset 4px 0 var(--bi-accent);border-top-color:var(--bi-accent);border-bottom:1px solid var(--bi-accent)}
 .block-initiative-app.bi-workspace .bi-standard-workspace .bi-runner-member-identity{border-left:2px solid var(--bi-side,var(--bi-line));padding-left:.35rem}
 .block-initiative-app.bi-workspace .bi-drop-indicator{background:var(--bi-accent);opacity:1;min-height:4px;margin:0 .25rem;z-index:2}
-.block-initiative-app.bi-workspace .bi-combatant-inspector{grid-area:inspector;position:sticky;top:6rem;min-width:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.65rem;padding:.85rem;scroll-margin-top:6rem}
+.block-initiative-app.bi-workspace .bi-combatant-inspector{grid-area:inspector;position:sticky;top:calc(var(--bi-sticky-top) + var(--bi-turn-toolbar-height,6rem));min-width:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.65rem;padding:.85rem;scroll-margin-top:6rem}
 .block-initiative-app.bi-workspace .bi-inspector-toolbar{background:var(--bi-panel);padding-bottom:.4rem}
 .block-initiative-app.bi-workspace [data-role="inspector-navigation"]{display:flex;flex-wrap:wrap;gap:.25rem;margin:0 0 .35rem}
 .block-initiative-app.bi-workspace [data-role="inspector-navigation"][hidden]{display:none!important}
 .block-initiative-app.bi-workspace [data-role="inspector-navigation"] button{font-size:.72rem;padding:.22rem .36rem;white-space:normal;line-height:1.2}
 .block-initiative-app.bi-workspace [data-role="inspector-summary"],.block-initiative-app.bi-workspace .bi-reference-section,.block-initiative-app.bi-workspace .bi-reference-pools{scroll-margin-top:5rem}
 .block-initiative-app.bi-workspace .bi-inspector-header{display:flex;align-items:center;justify-content:space-between;gap:.3rem;margin:0 0 .75rem;padding:0 0 .55rem;border-bottom:1px solid var(--bi-line)}
-.block-initiative-app.bi-workspace .bi-combatant-inspector h3{font-size:.92rem;margin:0;font-weight:700}
+.block-initiative-app.bi-workspace .bi-combatant-inspector h3{font-size:1rem;margin:0;font-weight:700;min-width:0;overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace .bi-encounter-workspace.bi-inspector-expanded{grid-template-areas:"title title advance" "notice notice notice" "nav controls controls" "nav hint hint" "nav blocks blocks" "inspector inspector inspector"}
 .block-initiative-app.bi-workspace .bi-inspector-expanded .bi-combatant-inspector{position:static}
 .block-initiative-app.bi-workspace .bi-combatant-inspector [data-role="inspector-summary"]{display:grid;gap:.65rem;min-width:0}
@@ -312,8 +312,8 @@ export function installWorkspaceStyles(documentRef: Document): void {
 /* A docked inspector scrolls independently on a laptop, keeping initiative
  * and turn controls in view even for a creature with a long reference. */
 @media(min-width:851px){
- .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{max-height:calc(100dvh - 7rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
- .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-inspector-toolbar{position:sticky;top:0;z-index:3}
+ .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{max-height:calc(100dvh - var(--bi-sticky-top) - var(--bi-turn-toolbar-height,6rem) - .75rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-inspector-toolbar{position:sticky;top:0;z-index:3;margin:-.85rem -.85rem .35rem;padding:.85rem .85rem .35rem}
 }
  .block-initiative-app.bi-workspace .bi-inspector-condition-references{display:grid;gap:.35rem;min-width:0;flex:1 1 8rem}
 .block-initiative-app.bi-workspace .bi-condition-reference{margin:0;min-width:0}
@@ -368,7 +368,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
   .block-initiative-app.bi-workspace [data-role='setup']{grid-template-columns:minmax(0,1fr)}
   .block-initiative-app.bi-workspace .bi-setup-order-panel{grid-column:1;grid-row:auto;position:static}
   .block-initiative-app.bi-workspace .bi-encounter-workspace{grid-template-columns:minmax(0,1fr) minmax(16rem,28%);grid-template-areas:"title advance" "notice notice" "nav nav" "controls inspector" "hint inspector" "blocks inspector"}
-  .block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-sequence{position:static;display:flex;overflow-x:auto;flex-wrap:nowrap;align-items:stretch}
+  .block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-sequence{position:static;max-height:none;display:flex;overflow-x:auto;flex-wrap:nowrap;align-items:stretch}
   .block-initiative-app.bi-workspace .bi-workspace-nav-heading{align-self:center;white-space:nowrap}
   .block-initiative-app.bi-workspace .bi-block-jump{flex:1 0 9rem}
 }
