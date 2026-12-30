@@ -22,7 +22,6 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
     .block-initiative-app .bi-side-head,.block-initiative-app .bi-block-head,.block-initiative-app .bi-group-head{display:flex;justify-content:space-between;gap:.6rem;align-items:start;padding:.7rem;background:var(--bi-soft);border-bottom:1px solid var(--bi-border)}
     .block-initiative-app .bi-side-body,.block-initiative-app .bi-block-body,.block-initiative-app .bi-group-body{padding:.7rem}.block-initiative-app .bi-side-body,.block-initiative-app .bi-group-body{display:grid;gap:.55rem}
     .block-initiative-app .bi-entry-main{display:grid;grid-template-columns:minmax(11rem,1.7fr) minmax(6rem,.6fr) auto;gap:.5rem;align-items:end}.block-initiative-app .bi-entry-main.custom{grid-template-columns:1.3fr 1fr .6fr auto}
-    .block-initiative-app [data-role="statblock-source-control"]{max-width:26rem}
     .block-initiative-app .bi-field{display:grid;gap:.2rem;position:relative}.block-initiative-app .bi-field label{font-size:.82rem;font-weight:600;opacity:.8}.block-initiative-app input,.block-initiative-app select{width:100%;min-width:0;padding:.4rem .5rem}
     .block-initiative-app .bi-row,.block-initiative-app .bi-actions,.block-initiative-app .bi-badges,.block-initiative-app .bi-sequence{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.block-initiative-app .bi-row{justify-content:space-between}.block-initiative-app .bi-actions{justify-content:flex-end}
     .block-initiative-app .bi-badge,.block-initiative-app .bi-seq{border:1px solid currentColor;border-radius:999px;padding:.15rem .5rem;font-size:.8rem}.block-initiative-app .bi-seq.active{border-width:2px;font-weight:700}.block-initiative-app .bi-kaiju{font-weight:700}
@@ -72,16 +71,18 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
     <section class="bi-message bi-warning" data-role="hex-crawl-handoff" hidden></section>
     <section class="card card-body bi-grid" data-role="setup">
       <div><h3 class="h5 mb-1">Roster &amp; setup</h3><div class="bi-muted">Enter or roll initiative. Only the name and initiative result are required; additional combat stats are optional.</div></div>
-      <div data-role="statblock-source-control" hidden><div class="bi-field">
-        <label for="bi-statblock-source">Statblock source</label>
-        <select id="bi-statblock-source" data-role="statblock-source" aria-describedby="bi-statblock-source-help"><option value="first-party-001">Dorks &amp; Dice</option></select>
-        <small id="bi-statblock-source-help" data-role="statblock-source-help" class="bi-muted">Applies to new statblock searches. Added combatants keep their source.</small>
-      </div></div>
       <div class="bi-sides">
         <section class="bi-side">
           <div class="bi-side-head"><div><strong>Players</strong><div class="bi-muted">Player characters and allies</div></div><button class="btn btn-sm btn-outline-primary" data-action="add-player">+ Player</button></div>
           <div class="bi-side-body" data-role="players"></div>
         </section>
+        <div class="bi-enemy-options bi-monster-source" data-role="statblock-source-control" hidden>
+          <div class="bi-field">
+            <label for="bi-statblock-source">Monster statblock source</label>
+            <select id="bi-statblock-source" data-role="statblock-source" aria-describedby="bi-statblock-source-help"><option value="first-party-001">Dorks &amp; Dice</option></select>
+          </div>
+          <div id="bi-statblock-source-help" data-role="statblock-source-help" class="bi-muted">Choose the source for new monster searches in Enemies and Other sides. Existing combatants keep their source.</div>
+        </div>
         <section class="bi-side">
           <div class="bi-side-head"><div><strong>Enemies</strong><div class="bi-muted">The default non-player side. Add other sides below when the encounter needs them.</div></div><button class="btn btn-sm btn-outline-secondary" data-action="add-kaiju" hidden>+ Kaiju</button></div>
           <div class="bi-side-body">
