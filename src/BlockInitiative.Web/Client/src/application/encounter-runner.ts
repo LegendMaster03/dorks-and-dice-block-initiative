@@ -17,7 +17,7 @@ import {
     setEncounterRunnerMutationLock
 } from "./runner-session-events";
 
-import { hasParticipant, participationChanged } from "../combatant-participation";
+import { hasParticipantByNextRound, participationChanged } from "../combatant-participation";
 import { advanceToParticipant } from "./runner-participation";
 import { syncStandardSetupHealth } from "../combat/standard-combat-state";
 
@@ -196,7 +196,7 @@ export class EncounterRunnerController {
         if (!stateUrl || !this.session || !this.beginTransition()) return;
 
         const session = this.session;
-        if (!session.state.blocks.some(block => hasParticipant(block))) {
+        if (!hasParticipantByNextRound(session.state.blocks,session.state.round)) {
             this.endTransition();
             return;
         }
@@ -504,7 +504,7 @@ export class EncounterRunnerController {
                 blocked || this.history.length === 0;
         }
         if (next) {
-            const hasNext = this.session?.state.blocks.some(block => hasParticipant(block)) ?? false;
+            const hasNext = this.session ? hasParticipantByNextRound(this.session.state.blocks,this.session.state.round) : false;
             next.disabled = blocked || !hasNext;
             next.title = hasNext ? "" : "Return a combatant to combat to advance.";
         }
@@ -529,7 +529,7 @@ export class EncounterRunnerController {
         next.dataset.action = "next-turn";
         next.textContent = "Next block";
         next.disabled = this.isMutationBlocked
-            || !this.session?.state.blocks.some(block => hasParticipant(block));
+            || (!this.session || !hasParticipantByNextRound(this.session.state.blocks,this.session.state.round));
         next.onclick = () => void this.advance();
 
         actions.append(previous, next);

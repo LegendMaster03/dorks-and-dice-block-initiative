@@ -1,3 +1,6 @@
+import { updateInspectorNavigation } from "./inspector-navigation.js";
+import { renderCombatFollowUps } from "../combat/combat-follow-up-ui.js";
+import { pruneFollowUps } from "../combat/combat-follow-ups.js";
 import { conditionsFor } from "../conditions/condition-model.js";
 import { renderConditionReference } from "../conditions/condition-editor.js";
 /**
@@ -28,6 +31,8 @@ export function initializeEncounterWorkspace(): void {
     let selectedId: string | null = null;
     let previousSelection: HTMLElement | null = null;
     let expanded = false;
+    let observedTitle: HTMLElement | null=null;
+    let toolbarObserver: ResizeObserver | null=null;
 
     const update = (): void => {
         const setup = root.querySelector<HTMLElement>("[data-role='setup']");
@@ -41,6 +46,7 @@ export function initializeEncounterWorkspace(): void {
         }
         const runner = root.querySelector<HTMLElement>("[data-role='results'] > section:has([data-runner-blocks])");
         if (!runner || !state?.response || !preview?.response) {
+            toolbarObserver?.disconnect();observedTitle=null;
             if (previousSelection) setEncounterCardDetailHost(previousSelection, null);
             previousSelection = null;
             root.classList.remove("bi-running-workspace");
@@ -179,11 +185,35 @@ export function initializeEncounterWorkspace(): void {
         for (const card of cards) {
             const focused = card === selected;
             card.classList.toggle("bi-inspected", focused);
-            card.querySelector("[data-action='inspect-combatant']")?.setAttribute("aria-pressed", String(focused));
+            const inspect=card.querySelector<HTMLButtonElement>("[data-action='inspect-combatant']");
+            if(inspect){inspect.setAttribute("aria-pressed",String(focused));inspect.textContent=focused?"Selected":"Details";}
         }
-        renderInspectorSummary(inspector, selected, selectedId ? byId.get(selectedId)?.name ?? null : null);
+        const selectedName=selectedId?byId.get(selectedId)?.name??null:null;
+        const inspectorTitle=inspector.querySelector<HTMLElement>(".bi-inspector-header h3");
+        if(inspectorTitle)inspectorTitle.textContent=selectedName??"Combatant details";
+        renderInspectorSummary(inspector, selected, selectedName);
+        updateInspectorNavigation(inspector);
         inspector.hidden = !selected;
         const hiddenStats = root.classList.contains("bi-stats-hidden");
+        if(title){
+            renderCombatFollowUps(title,preview.response.orderedCombatants.map(actor=>({
+                id:actor.id,name:actor.name,order:current.blocks.findIndex(block=>block.memberOrder.includes(actor.id))
+            })),current.round,activeIndex,selectedId,hiddenStats);
+            // The follow-up queue can change the sticky turn header height.
+            // Keep the docked inspector and turn list below it, not underneath.
+            const measure=()=>{
+                const advance=runner.querySelector<HTMLElement>(":scope > .bi-actions.bi-primary");
+                const height=Math.ceil(Math.max(title.getBoundingClientRect().height,advance?.getBoundingClientRect().height??0))+8;
+                runner.style.setProperty("--bi-turn-toolbar-height",height+"px");
+            };
+            if(observedTitle!==title){
+                toolbarObserver?.disconnect();observedTitle=title;
+                if(typeof ResizeObserver!=="undefined"){
+                    toolbarObserver=new ResizeObserver(measure);toolbarObserver.observe(title);
+                }
+            }
+            measure();
+        }
         // Hide stats is the existing player-facing view, not just a compact
         // layout. Do not expose the selected combatant's DM-only controls.
         for (const button of runner.querySelectorAll<HTMLButtonElement>(".bi-card-condition-summary button")) {
@@ -229,6 +259,7 @@ export function initializeEncounterWorkspace(): void {
 
     window.addEventListener("block-initiative:preview", event => {
         preview = (event as CustomEvent<Preview>).detail;
+        if(preview)pruneFollowUps(new Set(preview.response.orderedCombatants.map(actor=>actor.id)));
     });
     window.addEventListener("block-initiative:state", event => {
         const next = (event as CustomEvent<State>).detail;
@@ -242,6 +273,16 @@ export function initializeEncounterWorkspace(): void {
             }
         }
         state = next;
+    });
+    // Applying an effect from a roster row should immediately expose that
+    // actor's linked condition or spell in the inspector, without another
+    // click that can race the condition editor's structural refresh.
+    root.addEventListener("block-initiative:conditions-changed",event=>{
+        const detail=(event as CustomEvent<{combatantId?:string;structural?:boolean}>).detail;
+        if(detail?.structural&&detail.combatantId&&root.querySelector(".bi-encounter-workspace")){
+            selectedId=detail.combatantId;
+            requestEnhancement();
+        }
     });
     // HP editors may update their own controls without a full enhancement.
     window.addEventListener("block-initiative:combat-state-change", () => requestEnhancement());
@@ -287,7 +328,10 @@ function ensureInspector(runner: HTMLElement): HTMLElement {
     const host = document.createElement("div");
     host.dataset.role = "inspector-details";
     host.className = "bi-inspector-details";
-    inspector.append(header, summary, host);
+    const toolbar=document.createElement("div");toolbar.className="bi-inspector-toolbar";
+    const nav=document.createElement("nav");nav.dataset.role="inspector-navigation";nav.setAttribute("aria-label","Combatant reference sections");nav.hidden=true;
+    toolbar.append(header,nav);
+    inspector.append(toolbar, summary, host);
     runner.append(inspector);
     return inspector;
 }
@@ -309,6 +353,8 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
     const summary = inspector.querySelector<HTMLElement>("[data-role='inspector-summary']")!;
     if (!card) {
         summary.replaceChildren();
+        delete summary.dataset.signature;
+        delete summary.dataset.combatantId;
         return;
     }
     const metric = getEncounterCardSlot(card, "metrics");
@@ -318,59 +364,75 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
         ["ac", "Standard"], ["touch-ac", "Touch"], ["flat-footed-ac", "Flat-Footed"], ["exposed-touch-ac", "Exposed Touch"]
     ].map(([key, label]) => ({ label, value: metric?.querySelector(`[data-stat='${key}'] strong`)?.textContent?.trim() }));
     const conditions = Array.from(getEncounterCardSlot(card, "condition-summary")?.querySelectorAll<HTMLElement>(".bi-card-condition-chip") ?? []).map(chip => chip.textContent).join(", ");
-    const signature = JSON.stringify({ name, hp: health?.textContent, speed, profiles, conditions, side: card.dataset.workspaceSide });
-    if (summary.dataset.signature === signature && summary.dataset.combatantId === card.dataset.combatantId) return;
-    summary.dataset.signature = signature;
+    const sameCombatant = summary.dataset.combatantId === card.dataset.combatantId;
+    const signature = JSON.stringify({ name, hp: health?.textContent, speed, profiles, side: card.dataset.workspaceSide });
+    let metrics = summary.querySelector<HTMLElement>(".bi-inspector-metrics");
+    let conditionSlot = summary.querySelector<HTMLElement>("[data-role='inspector-conditions']");
+    if (!sameCombatant || !metrics || !conditionSlot) {
+        metrics = document.createElement("div");
+        metrics.className = "bi-inspector-metrics";
+        conditionSlot = document.createElement("div");
+        conditionSlot.dataset.role = "inspector-conditions";
+        summary.replaceChildren(metrics, conditionSlot);
+    }
     summary.dataset.combatantId = card.dataset.combatantId;
-    const identity = document.createElement("strong");
-    identity.className = "bi-inspector-name";
-    identity.textContent = name ?? card.querySelector(".bi-runner-member-identity strong")?.textContent ?? "Combatant";
-    const content: HTMLElement[] = [identity];
-    if (health) {
-        const row = document.createElement("div");
-        row.className = "bi-inspector-health";
-        const value = document.createElement("strong");
-        value.textContent = health.textContent ?? "";
-        const caption = document.createElement("span");
-        caption.textContent = "Hit points";
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "btn btn-sm btn-outline-secondary";
-        button.textContent = "Adjust HP";
-        button.onclick = () => {
-            const editor = card.querySelector<HTMLButtonElement>("[data-role='hp-summary']");
-            editor?.scrollIntoView({ block: "nearest" });
-            editor?.click();
-        };
-        row.append(caption, value, button);
-        content.push(row);
-    }
-    if (profiles.some(profile => profile.value)) {
-        const label = document.createElement("strong");
-        label.className = "bi-inspector-section-label";
-        label.textContent = "Armor Class";
-        const grid = document.createElement("div");
-        grid.className = "bi-inspector-ac";
-        for (const { label, value } of profiles) {
-            // Unknown attack profiles are not inferred. A single source AC is
-            // still usable in standard 5e encounters.
-            if (!value) continue;
-            const tile = document.createElement("div");
-            const number = document.createElement("strong");
-            number.textContent = value;
-            const caption = document.createElement("small");
-            caption.textContent = label;
-            tile.append(number, caption);
-            grid.append(tile);
+    // Update metrics independently so HP changes never discard an open condition
+    // reference or interrupt a click while its authored explanation is loading.
+    if (!sameCombatant || summary.dataset.signature !== signature) {
+        summary.dataset.signature = signature;
+        const content: HTMLElement[] = [];
+        if (health) {
+            const row = document.createElement("div");
+            row.className = "bi-inspector-health";
+            const value = document.createElement("strong");
+            value.textContent = health.textContent ?? "";
+            const caption = document.createElement("span");
+            caption.textContent = "Hit points";
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn btn-sm btn-outline-secondary";
+            button.textContent = "Adjust HP";
+            button.onclick = () => {
+                const editor = card.querySelector<HTMLButtonElement>("[data-role='hp-summary']");
+                editor?.scrollIntoView({ block: "nearest" });
+                editor?.click();
+            };
+            row.append(caption, value, button);
+            content.push(row);
         }
-        content.push(label, grid);
+        if (profiles.some(profile => profile.value)) {
+            const label = document.createElement("strong");
+            label.className = "bi-inspector-section-label";
+            label.textContent = "Armor Class";
+            const grid = document.createElement("div");
+            grid.className = "bi-inspector-ac";
+            for (const { label, value } of profiles) {
+                // Unknown attack profiles are not inferred. A single source AC is
+                // still usable in standard 5e encounters.
+                if (!value) continue;
+                const tile = document.createElement("div");
+                const number = document.createElement("strong");
+                number.textContent = value;
+                const caption = document.createElement("small");
+                caption.textContent = label;
+                tile.append(number, caption);
+                grid.append(tile);
+            }
+            content.push(label, grid);
+        }
+        if (speed) {
+            const p = document.createElement("div");
+            p.className = "bi-muted";
+            p.textContent = speed;
+            content.push(p);
+        }
+        metrics.replaceChildren(...content);
+        metrics.hidden = !content.length;
     }
-    if (speed) {
-        const p = document.createElement("div");
-        p.className = "bi-muted";
-        p.textContent = speed;
-        content.push(p);
-    }
+    const tracked=conditionsFor(card.dataset.combatantId??"");
+    const conditionSignature=JSON.stringify(tracked);
+    if (conditionSlot.dataset.signature === conditionSignature) return;
+    conditionSlot.dataset.signature=conditionSignature;
     const conditionRow = document.createElement("div");
     conditionRow.className = "bi-inspector-condition";
     const info = document.createElement("span");
@@ -385,12 +447,19 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
         trigger?.scrollIntoView({ block: "nearest" });
         trigger?.click();
     };
-    const tracked=conditionsFor(card.dataset.combatantId??"");
     if(tracked.length){
         const references=document.createElement("div");references.className="bi-inspector-condition-references";
-        for(const condition of tracked)references.append(renderConditionReference(condition));
+        // Preserve unaffected disclosures and their loaded reference text when
+        // another condition is added/edited on the same selected combatant.
+        const existing = new Map(Array.from(conditionSlot.querySelectorAll<HTMLElement>(".bi-condition-reference"))
+            .map(reference => [reference.dataset.signature, reference]));
+        for(const condition of tracked){
+            const key = JSON.stringify(condition);
+            const reference = existing.get(key) ?? renderConditionReference(condition);
+            reference.dataset.signature = key;
+            references.append(reference);
+        }
         conditionRow.append(references,controls);
     }else conditionRow.append(info, controls);
-    content.push(conditionRow);
-    summary.replaceChildren(...content);
+    conditionSlot.replaceChildren(conditionRow);
 }

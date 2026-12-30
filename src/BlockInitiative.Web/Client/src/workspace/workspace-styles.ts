@@ -104,7 +104,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-side-head:has([data-action="add-kaiju"]) strong{color:var(--bi-adversaries)}
 
 /* One shared set of tracks aligns the headings and every roster row, including
- * players (whose HP column remains intentionally empty). */
+ * players (whose encounter-local HP is optional). */
 .block-initiative-app.bi-workspace .bi-side-body .bi-roster-entry{min-width:0}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-group-body{padding-inline:0!important}
 .block-initiative-app.bi-workspace .bi-setup-ac-group{display:grid;position:relative;grid-template-columns:minmax(0,1fr) auto;gap:.35rem;min-width:0;width:100%;align-items:end}
@@ -126,7 +126,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-roll-line .btn{padding:.25rem .4rem;font-size:.75rem;white-space:nowrap}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-roll-audit{display:none}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:4;grid-row:1;min-width:0}
-.block-initiative-app.bi-workspace.bi-dense-tracker .bi-enemy-entry>[data-combat-setup='standard']{grid-column:5;grid-row:1;min-width:0;width:100%;align-self:center}
+.block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry>[data-combat-setup='standard']{grid-column:5;grid-row:1;min-width:0;width:100%;align-self:center}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-hp-editor{width:100%;min-width:0}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-hp-summary{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry [data-role="name-field"] input,
@@ -153,6 +153,17 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-encounter-workspace>:first-child.bi-row{display:contents}
 .block-initiative-app.bi-workspace .bi-workspace-title{grid-area:title;align-self:stretch;padding:.75rem .9rem;border:1px solid var(--bi-line);border-radius:.65rem;background:var(--bi-panel);position:sticky;top:var(--bi-sticky-top);z-index:15;min-width:0;display:grid;gap:.12rem}
 .block-initiative-app.bi-workspace .bi-workspace-title>strong{font-size:.78rem;color:var(--bi-accent);text-transform:uppercase;letter-spacing:.07em}
+.block-initiative-app.bi-workspace .bi-combat-follow-ups{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35rem;align-items:start;font-size:.76rem;margin-top:.3rem}
+.block-initiative-app.bi-workspace .bi-combat-follow-ups[hidden],.block-initiative-app.bi-workspace .bi-combat-follow-ups [hidden]{display:none!important}
+.block-initiative-app.bi-workspace .bi-combat-follow-ups details{min-width:0;margin:0}
+.block-initiative-app.bi-workspace .bi-combat-follow-ups [data-role="follow-up-list"],.block-initiative-app.bi-workspace .bi-follow-up-row{display:grid;gap:.3rem;min-width:0;overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace [data-role="follow-up-list"]{max-height:13rem;overflow-y:auto}
+.block-initiative-app.bi-workspace .bi-follow-up-row{grid-template-columns:minmax(0,1fr) auto auto;border:1px solid var(--bi-line);border-radius:.35rem;padding:.35rem;margin:.25rem 0}
+.block-initiative-app.bi-workspace .bi-follow-up-row strong,.block-initiative-app.bi-workspace .bi-follow-up-row small{grid-column:1/-1}
+.block-initiative-app.bi-workspace .bi-follow-up-row[data-due="true"]{border-color:var(--bi-accent);background:var(--bi-accent-soft)}
+.block-initiative-app.bi-workspace [data-role="follow-up-due"]{grid-column:1/-1;color:var(--bi-accent);font-weight:700;overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace [data-role="follow-up-form"]{display:grid;gap:.35rem;margin:.35rem 0;min-width:0}
+.block-initiative-app.bi-workspace [data-role="follow-up-form"] input,.block-initiative-app.bi-workspace [data-role="follow-up-form"] select{min-width:0;width:100%}
 .block-initiative-app.bi-workspace .bi-workspace-title h3{font-size:1.13rem;font-weight:750;letter-spacing:-.02em}
 .block-initiative-app.bi-workspace .bi-workspace-turn-summary{font-size:.79rem}
 .block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-actions.bi-primary{grid-area:advance;justify-content:flex-end;flex-wrap:wrap;align-self:stretch;align-items:center;margin:0;padding:.65rem;border:1px solid var(--bi-line);border-radius:.65rem;background:var(--bi-panel);position:sticky;top:var(--bi-sticky-top);z-index:15}
@@ -162,14 +173,14 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-encounter-workspace .bi-runner-view-controls{grid-area:controls;justify-content:flex-end;margin:0;gap:.35rem;min-width:0}
 .block-initiative-app.bi-workspace .bi-encounter-workspace>[data-role='reorder-hint']{grid-area:hint;font-size:.75rem;margin:0;padding:0 .2rem}
 .block-initiative-app.bi-workspace .bi-encounter-workspace>[data-role='reorder-status']{grid-area:notice}
-.block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-sequence{grid-area:nav;display:grid;align-items:start;gap:.4rem;align-content:start;padding:.65rem;border:1px solid var(--bi-line);border-radius:.65rem;background:var(--bi-panel);min-width:0;position:sticky;top:6rem}
+.block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-sequence{grid-area:nav;display:grid;align-items:start;gap:.4rem;align-content:start;padding:.65rem;border:1px solid var(--bi-line);border-radius:.65rem;background:var(--bi-panel);min-width:0;position:sticky;top:calc(var(--bi-sticky-top) + var(--bi-turn-toolbar-height,6rem));max-height:calc(100dvh - var(--bi-turn-toolbar-height,6rem) - .75rem);overflow-y:auto}
 .block-initiative-app.bi-workspace .bi-workspace-nav-heading{font-size:.87rem;margin:0 .1rem .25rem}
 .block-initiative-app.bi-workspace .bi-block-jump{border:1px solid var(--bi-line);border-left:3px solid var(--bi-side,var(--bi-line));border-radius:.4rem;text-align:left;padding:.5rem .5rem;display:grid;gap:.16rem;color:inherit;white-space:normal;min-width:0}
 .block-initiative-app.bi-workspace .bi-block-jump>strong{font-size:.81rem;font-weight:650}
 .block-initiative-app.bi-workspace .bi-block-jump>small{font-size:.73rem;font-weight:500;color:var(--bs-secondary-color,currentColor)}
 .block-initiative-app.bi-workspace .bi-block-jump.active{border-color:var(--bi-accent);background:var(--bi-accent-soft)}
 .block-initiative-app.bi-workspace .bi-runner-blocks{grid-area:blocks;gap:.6rem;min-width:0}
-.block-initiative-app.bi-workspace .bi-runner-block{padding:0;gap:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.55rem;scroll-margin-top:6.5rem}
+.block-initiative-app.bi-workspace .bi-runner-block{padding:0;gap:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.55rem;scroll-margin-top:calc(var(--bi-sticky-top) + var(--bi-turn-toolbar-height,6rem))}
 .block-initiative-app.bi-workspace .bi-runner-block.bi-active{border-color:var(--bi-accent);box-shadow:0 0 0 1px var(--bi-accent);border-width:1px}
 .block-initiative-app.bi-workspace .bi-runner-block-head{background:var(--bi-raised);border-left:4px solid var(--bi-side,var(--bi-line));border-radius:.5rem .5rem 0 0;padding:.45rem .65rem;gap:.45rem;align-items:center}
 .block-initiative-app.bi-workspace .bi-runner-block.bi-active .bi-runner-block-head{background:var(--bi-accent-soft)}
@@ -189,7 +200,8 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-workspace-column-head{padding:.2rem .65rem;font-size:.68rem;font-weight:650;text-transform:uppercase;letter-spacing:.025em;color:var(--bs-secondary-color,currentColor)}
 .block-initiative-app.bi-workspace .bi-runner-member{border:0;border-top:1px solid var(--bi-line);border-radius:0;padding:.55rem .65rem;min-height:3rem;background:var(--bi-panel);position:relative;overflow:visible}
 .block-initiative-app.bi-workspace .bi-runner-member:last-child{border-radius:0 0 .5rem .5rem}
-.block-initiative-app.bi-workspace .bi-runner-member.bi-inspected{box-shadow:inset 3px 0 var(--bi-accent);background:var(--bi-accent-soft)}
+.block-initiative-app.bi-workspace .bi-runner-member.bi-inspected{outline:2px solid var(--bi-other);outline-offset:-2px}
+.block-initiative-app.bi-workspace .bi-inspect-combatant[aria-pressed="true"]{color:var(--bi-other);font-weight:700}
 .block-initiative-app.bi-workspace .bi-runner-member.bi-acted{opacity:1}
 .block-initiative-app.bi-workspace .bi-runner-member.bi-out-of-combat{opacity:.68}
 .block-initiative-app.bi-workspace .bi-runner-member>.bi-drag-handle{grid-column:1;grid-row:1;padding:.15rem;min-width:0;text-align:center}
@@ -241,16 +253,23 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-standard-workspace .bi-runner-block.bi-active .bi-runner-member{background:var(--bi-accent-soft);box-shadow:inset 4px 0 var(--bi-accent);border-top-color:var(--bi-accent);border-bottom:1px solid var(--bi-accent)}
 .block-initiative-app.bi-workspace .bi-standard-workspace .bi-runner-member-identity{border-left:2px solid var(--bi-side,var(--bi-line));padding-left:.35rem}
 .block-initiative-app.bi-workspace .bi-drop-indicator{background:var(--bi-accent);opacity:1;min-height:4px;margin:0 .25rem;z-index:2}
-.block-initiative-app.bi-workspace .bi-combatant-inspector{grid-area:inspector;position:sticky;top:6rem;min-width:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.65rem;padding:.85rem;scroll-margin-top:6rem}
+.block-initiative-app.bi-workspace .bi-combatant-inspector{grid-area:inspector;position:sticky;top:calc(var(--bi-sticky-top) + var(--bi-turn-toolbar-height,6rem));min-width:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.65rem;padding:.85rem;scroll-margin-top:6rem}
+.block-initiative-app.bi-workspace .bi-inspector-toolbar{background:var(--bi-panel);padding-bottom:.4rem}
+.block-initiative-app.bi-workspace [data-role="inspector-navigation"]{display:flex;flex-wrap:wrap;gap:.25rem;margin:0 0 .35rem}
+.block-initiative-app.bi-workspace [data-role="inspector-navigation"][hidden]{display:none!important}
+.block-initiative-app.bi-workspace [data-role="inspector-navigation"] button{font-size:.72rem;padding:.22rem .36rem;white-space:normal;line-height:1.2}
+.block-initiative-app.bi-workspace [data-role="inspector-summary"],.block-initiative-app.bi-workspace .bi-reference-section,.block-initiative-app.bi-workspace .bi-reference-pools{scroll-margin-top:5rem}
 .block-initiative-app.bi-workspace .bi-inspector-header{display:flex;align-items:center;justify-content:space-between;gap:.3rem;margin:0 0 .75rem;padding:0 0 .55rem;border-bottom:1px solid var(--bi-line)}
-.block-initiative-app.bi-workspace .bi-combatant-inspector h3{font-size:.92rem;margin:0;font-weight:700}
+.block-initiative-app.bi-workspace .bi-combatant-inspector h3{font-size:1rem;margin:0;font-weight:700;min-width:0;overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace .bi-encounter-workspace.bi-inspector-expanded{grid-template-areas:"title title advance" "notice notice notice" "nav controls controls" "nav hint hint" "nav blocks blocks" "inspector inspector inspector"}
 .block-initiative-app.bi-workspace .bi-inspector-expanded .bi-combatant-inspector{position:static}
 .block-initiative-app.bi-workspace .bi-combatant-inspector [data-role="inspector-summary"]{display:grid;gap:.65rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-inspector-metrics:not([hidden]){display:grid;gap:.65rem;min-width:0}
 .block-initiative-app.bi-workspace .bi-inspector-name{font-size:1.12rem;overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace .bi-inspector-health,.block-initiative-app.bi-workspace .bi-inspector-condition{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.55rem 0;border-top:1px solid var(--bi-line);border-bottom:1px solid var(--bi-line);font-size:.8rem}
 .block-initiative-app.bi-workspace .bi-inspector-health>strong{font-size:1rem;margin-left:auto}
 .block-initiative-app.bi-workspace .bi-inspector-health>button,.block-initiative-app.bi-workspace .bi-inspector-condition>button{margin-left:auto}
+.block-initiative-app.bi-workspace .bi-inspector-condition{align-items:flex-start}
 .block-initiative-app.bi-workspace .bi-inspector-section-label{font-size:.8rem}
 .block-initiative-app.bi-workspace .bi-inspector-ac{display:grid;grid-template-columns:repeat(auto-fit,minmax(3rem,1fr));gap:.35rem}
 .block-initiative-app.bi-workspace .bi-inspector-ac>div{display:grid;text-align:center;gap:.2rem;min-height:3.1rem;align-content:center;border:1px solid var(--bi-line);background:var(--bi-raised);border-radius:.4rem;padding:.3rem .15rem}
@@ -294,9 +313,12 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-reference-roll-result{display:block;min-width:0;font-size:.78rem;overflow-wrap:anywhere;color:var(--bi-accent)}
 .block-initiative-app.bi-workspace .bi-reference-roll-result:empty{display:none}
 /* A docked inspector scrolls independently on a laptop, keeping initiative
- * and turn controls in view even for a creature with a long reference. */
+ * and turn controls in view even for a creature with a long reference.
+ * Its height must remain stable when switching from a long to a short
+ * statblock; shrinking the page can move a clicked control under the mouse. */
 @media(min-width:851px){
- .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{max-height:calc(100dvh - 7rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{height:max(10rem,calc(100dvh - var(--bi-sticky-top) - var(--bi-turn-toolbar-height,6rem) - .75rem));overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-inspector-toolbar{position:sticky;top:0;z-index:3;margin:-.85rem -.85rem .35rem;padding:.85rem .85rem .35rem}
 }
  .block-initiative-app.bi-workspace .bi-inspector-condition-references{display:grid;gap:.35rem;min-width:0;flex:1 1 8rem}
 .block-initiative-app.bi-workspace .bi-condition-reference{margin:0;min-width:0}
@@ -351,7 +373,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
   .block-initiative-app.bi-workspace [data-role='setup']{grid-template-columns:minmax(0,1fr)}
   .block-initiative-app.bi-workspace .bi-setup-order-panel{grid-column:1;grid-row:auto;position:static}
   .block-initiative-app.bi-workspace .bi-encounter-workspace{grid-template-columns:minmax(0,1fr) minmax(16rem,28%);grid-template-areas:"title advance" "notice notice" "nav nav" "controls inspector" "hint inspector" "blocks inspector"}
-  .block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-sequence{position:static;display:flex;overflow-x:auto;flex-wrap:nowrap;align-items:stretch}
+  .block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-sequence{position:static;max-height:none;display:flex;overflow-x:auto;flex-wrap:nowrap;align-items:stretch}
   .block-initiative-app.bi-workspace .bi-workspace-nav-heading{align-self:center;white-space:nowrap}
   .block-initiative-app.bi-workspace .bi-block-jump{flex:1 0 9rem}
 }
@@ -365,7 +387,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry [data-role="initiative-wrap"]>input{grid-column:1;grid-row:2}
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-roll-line{grid-column:2;grid-row:2;max-width:100%}
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:1/3;grid-row:3;max-width:14rem;align-self:end}
-  .block-initiative-app.bi-workspace.bi-dense-tracker .bi-enemy-entry>[data-combat-setup='standard']{grid-column:3;grid-row:3;align-self:end;min-width:0;width:100%;max-width:8rem}
+  .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry>[data-combat-setup='standard']{grid-column:3;grid-row:3;align-self:end;min-width:0;width:100%;max-width:8rem}
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-header{display:none}
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry [data-role='initiative-wrap']>label,
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-initiative-modifier label,
@@ -381,7 +403,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 }
 @media(max-width:360px){
  .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:1/-1;max-width:12rem}
- .block-initiative-app.bi-workspace.bi-dense-tracker .bi-enemy-entry>[data-combat-setup="standard"]{grid-column:1/-1;grid-row:4;justify-self:end;max-width:8rem}
+ .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry>[data-combat-setup="standard"]{grid-column:1/-1;grid-row:4;justify-self:end;max-width:8rem}
 }
 @media(max-width:850px){
   .block-initiative-app.bi-workspace .bi-encounter-workspace.bi-inspector-expanded{grid-template-areas:"title" "advance" "notice" "nav" "controls" "hint" "blocks" "inspector"}

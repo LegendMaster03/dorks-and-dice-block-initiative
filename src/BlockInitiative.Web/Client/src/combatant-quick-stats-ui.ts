@@ -12,7 +12,7 @@ import {
     pruneActedRounds,
     setCombatantActed
 } from "./combatant-turn-markers";
-import { hasParticipant, isOutOfCombat, participationChanged, pruneOutOfCombat } from "./combatant-participation";
+import { hasParticipant, isOutOfCombat, participationChanged, pruneOutOfCombat, setParticipationRound } from "./combatant-participation";
 import { renderEncounterAttack } from "./encounter-attack-rolls";
 import { renderReferencePools } from "./combat/reference-resources.js";
 import { createReferenceRollMode, createRollResult, referenceRollButton, renderReferenceSections } from "./combat/reference-display.js";
@@ -109,6 +109,7 @@ export function initializeCombatantQuickStatsUi(): void {
     window.addEventListener("block-initiative:state", event => {
         const detail = (event as CustomEvent<StateDetail>).detail ?? null;
         lastState = detail;
+        if(detail)setParticipationRound(detail.response.round);
         if (detail?.request?.advanceCount === 0 && (detail.request.resumeRound === null || detail.request.resumeRound === undefined)) {
             clearActedRounds();
         }
@@ -381,7 +382,7 @@ function ensureManualStatsSetup(card: HTMLElement): HTMLElement {
     body.className = "bi-quick-stats-setup-body";
     const note = document.createElement("div");
     note.className = "bi-note";
-    note.textContent = "Optional for manual monsters. Rules Core values remain the default when linked; entered values override them. HP is configured in Enemy health. Initiative modifier is used by the initiative roller.";
+    note.textContent = "Optional for manual monsters. Rules Core values remain the default when linked; entered values override them. HP is configured in the encounter health control. Derived source action and skill values are not automatically rewritten. Initiative modifier is used by the initiative roller.";
 
     const basics = document.createElement("div");
     basics.className = "bi-quick-stats-entry-grid";

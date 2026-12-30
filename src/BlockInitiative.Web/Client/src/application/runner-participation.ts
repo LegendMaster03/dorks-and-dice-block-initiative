@@ -1,4 +1,4 @@
-import { hasParticipant } from "../combatant-participation.js";
+import { hasParticipant, isOutOfCombat } from "../combatant-participation.js";
 import type { InitiativeTurnStateResponse, InitiativeTurnStateResult } from "../api";
 
 /**
@@ -8,9 +8,9 @@ import type { InitiativeTurnStateResponse, InitiativeTurnStateResult } from "../
 export async function advanceToParticipant(
     from: InitiativeTurnStateResponse,
     next: (cursor: InitiativeTurnStateResponse) => Promise<InitiativeTurnStateResult>,
-    out?: (id: string) => boolean
+    out: (id: string, round: number) => boolean = isOutOfCombat
 ): Promise<InitiativeTurnStateResult | null> {
-    if (!from.blocks.some(block => hasParticipant(block, out))) return null;
+    if (!from.blocks.some(block => hasParticipant(block, id=>out(id,from.round)) || hasParticipant(block,id=>out(id,from.round+1)))) return null;
     let cursor = from;
     let mergeNotice: InitiativeTurnStateResponse["lastAdvance"] = null;
     for (let steps = 0; steps <= from.blocks.length; steps += 1) {
@@ -18,7 +18,7 @@ export async function advanceToParticipant(
         cursor = result.response;
         if (cursor.lastAdvance?.cyclicMergeCompleted) mergeNotice = cursor.lastAdvance;
         const active = cursor.blocks.find(block => block.id === cursor.activeBlockId);
-        if (active && hasParticipant(active, out)) {
+        if (active && hasParticipant(active, id=>out(id,cursor.round))) {
             if (steps === 0 || !cursor.lastAdvance) return result;
             return { ...result, response: { ...cursor, lastAdvance: {
                 ...cursor.lastAdvance,

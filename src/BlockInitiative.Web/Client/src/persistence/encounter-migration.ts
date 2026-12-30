@@ -1,3 +1,4 @@
+import { normalizeFollowUps } from "../combat/combat-follow-ups.js";
 /**
  * Validates and migrates browser-stored encounter snapshots into the current
  * schema before restoration. Runtime code should consume normalized values
@@ -19,7 +20,7 @@ import {
     normalizeRunnerCombat,
     normalizeSavedCombatants
 } from "./encounter-roster-normalizer.js";
-import { normalizeOutOfCombat } from "../combatant-participation.js";
+import { normalizeOutOfCombat, normalizeArrivalRounds } from "../combatant-participation.js";
 import type {
     SavedEncounter,
     SavedRunnerCombat,
@@ -119,6 +120,14 @@ export function normalizeSavedEncounter(
             normalizeActedRounds(
                 candidate.actedRounds),
         outOfCombat: normalizeOutOfCombat(candidate.outOfCombat, [
+            ...players, ...kaiju, ...enemyGroups.flatMap(group => group.members),
+            ...otherSides.flatMap(side => side.blocks.flatMap(block => block.members))
+        ].map(combatant => combatant.id)),
+        arrivalRounds: normalizeArrivalRounds(candidate.arrivalRounds, [
+            ...players, ...kaiju, ...enemyGroups.flatMap(group => group.members),
+            ...otherSides.flatMap(side => side.blocks.flatMap(block => block.members))
+        ].map(combatant => combatant.id)),
+        followUps: normalizeFollowUps(candidate.followUps, [
             ...players, ...kaiju, ...enemyGroups.flatMap(group => group.members),
             ...otherSides.flatMap(side => side.blocks.flatMap(block => block.members))
         ].map(combatant => combatant.id)),

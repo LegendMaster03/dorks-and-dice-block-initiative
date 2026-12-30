@@ -62,3 +62,19 @@ test("marking out is explicit, reversible, and independent of HP", () => {
     setOutOfCombat("wolf", false);
     assert.deepEqual(captureOutOfCombat(), []);
 });
+
+test("scheduled arrivals skip only the current round, including when nobody else participates", async () => {
+    const {joinNextRound, setParticipationRound, captureArrivalRounds, restoreArrivalRounds,
+        scheduledArrival, normalizeArrivalRounds}=await import("../.test-dist/combatant-participation.js");
+    setParticipationRound(1);restoreOutOfCombat(["p"]);restoreArrivalRounds({});
+    joinNextRound("wolf");
+    assert.equal(scheduledArrival("wolf"),2);
+    assert.equal(isOutOfCombat("wolf",1),true);
+    assert.equal(isOutOfCombat("wolf",2),false);
+    const result=await advanceToParticipant(before(),async previous=>
+        previous.activeBlockId==="players"?step(previous,{round:previous.round,activeBlockId:"wolves",blocks:[player,wolf]}):
+        step(previous,{round:previous.round+1,activeBlockId:"players",blocks:[player,wolf]}));
+    assert.equal(result.response.round,2);assert.equal(result.response.activeBlockId,"wolves");
+    assert.deepEqual(normalizeArrivalRounds({...captureArrivalRounds(),unknown:2},["wolf"]),{wolf:2});
+    restoreArrivalRounds({});restoreOutOfCombat([]);
+});

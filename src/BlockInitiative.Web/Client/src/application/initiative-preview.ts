@@ -84,7 +84,7 @@ function renderSummary(
     const detail = document.createElement("div");
     detail.className = "bi-muted";
     detail.textContent = preview.requiresAdjudication
-        ? "Resolve the opposing tie below before continuing."
+        ? "Resolve the tied initiative placements below before continuing."
         : editingRunningEncounter
             ? "Review the new block order, then resume on the same active turn."
             : "Review the derived order, then start encounter tracking.";

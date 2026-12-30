@@ -51,7 +51,7 @@ function ensureRosterHeader(list: HTMLElement, kind: "players" | "enemies"): voi
     header.dataset.rosterHeader = kind;
 
     if (kind === "players") {
-        header.innerHTML = "<span>Name</span><span>Mod</span><span>Initiative</span><span></span>";
+        header.innerHTML = "<span>Name</span><span>Mod</span><span>Initiative</span><span>HP</span><span></span>";
     } else {
         header.innerHTML = "<span>Name</span><span>Mod</span><span>Initiative</span><span>HP</span><span></span>";
     }

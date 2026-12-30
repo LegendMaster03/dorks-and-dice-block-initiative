@@ -128,7 +128,10 @@ function enhanceCombatSetup(root: HTMLElement): void {
             continue;
         }
 
-        card.querySelector("[data-combat-setup]")?.remove();
+        // Unlinked or campaign-linked PCs can optionally have encounter-local
+        // HP too. This tracker does not write back to a character sheet.
+        clearKaijuCombatState(combatantId);
+        ensureStandardCombatSetup(card, combatantId);
     }
 }
 

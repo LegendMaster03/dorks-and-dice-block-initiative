@@ -170,6 +170,27 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await inspector.getByText("A target must obey the command on a failed save.").waitFor();
  await runner.getByRole("button",{name:"Inspect Test Mage"}).click();
  await inspector.getByText("Arcane Bolt",{exact:true}).waitFor();
+ assert.equal(await runner.getByRole("button",{name:"Inspect Test Mage"}).innerText(),"Selected");
+ assert.equal(await runner.getByRole("button",{name:"Inspect Mira"}).innerText(),"Details");
+ assert.equal(await inspector.locator(".bi-inspector-header h3").innerText(),"Test Mage");
+ // A taller turn header must not cover the inspector or its section links.
+ await page.evaluate(()=>{
+   const title=document.querySelector(".bi-workspace-title");
+   window.scrollTo(0,title.getBoundingClientRect().top+window.scrollY+10);
+ });
+ await page.waitForFunction(()=>{
+   const header=document.querySelector(".bi-workspace-title").getBoundingClientRect();
+   const inspector=document.querySelector(".bi-combatant-inspector").getBoundingClientRect();
+   return inspector.top>=header.bottom-1;
+ });
+ const actionsJump=inspector.getByRole("button",{name:"Jump to Actions",exact:true});
+ await actionsJump.scrollIntoViewIfNeeded();
+ const pageScroll=await page.evaluate(()=>window.scrollY);
+ await actionsJump.click();
+ assert.equal(await page.evaluate(()=>window.scrollY),pageScroll,"Docked navigation keeps the encounter viewport stable");
+ assert.match(await page.evaluate(()=>document.activeElement?.textContent),/Arcane Bolt/);
+ await inspector.getByRole("button",{name:"Jump to Spells",exact:true}).click();
+ assert.match(await page.evaluate(()=>document.activeElement?.textContent),/Spellcasting/);
  const mageText=await inspector.innerText();
  for(const label of ["Armor Class","Arcane Bolt","Shock Wave","Parry","Spellcasting","Level 1 spell slots","Arcana"])assert.ok(mageText.includes(label),label);
  for(const label of ["Exposed Touch","Fortitude","Reflex"])assert.ok(!mageText.includes(label),label);
@@ -191,9 +212,31 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await inspector.locator(".bi-condition-reference summary").filter({hasText:"Prone"}).click();
  await inspector.getByText("A prone creature can crawl or stand up.").waitFor();
  assert.ok(requests.some(url=>url.includes("/dnd-5e/rules?category=condition")&&url.includes("Prone")));
+ await runner.getByRole("button",{name:"Add condition to Test Mage"}).click();
+ const effectPicker=runner.locator(".bi-condition-picker:not([hidden])");
+ await effectPicker.getByLabel("Effect reference type").selectOption("spell");
+ await effectPicker.locator('[data-role="condition-search"]').fill("Command");
+ await effectPicker.locator(".bi-condition-result").getByText("Command",{exact:true}).click();
+ await inspector.locator(".bi-condition-reference summary").filter({hasText:"Command"}).click();
+ const spellEffect=inspector.locator(".bi-condition-reference").filter({hasText:"Command"});
+ await spellEffect.getByText("The target must make a Wisdom saving throw.").waitFor();
+ assert.match(await spellEffect.innerText(),/Range: 30 feet/);
+ // Health edits must not close or discard an already loaded rule reference.
+ await inspector.getByRole("button",{name:"Adjust HP",exact:true}).click();
+ const hpEditor=runner.locator(".bi-hp-adjust:visible");
+ await hpEditor.locator("input").fill("1");
+ await hpEditor.getByRole("button",{name:"Subtract HP modifier"}).click();
+ await page.keyboard.press("Escape");
+ assert.ok(await spellEffect.getByText("The target must make a Wisdom saving throw.").isVisible());
+ assert.ok(await inspector.getByText("A prone creature can crawl or stand up.").isVisible());
+
+
  await page.screenshot({path:"/tmp/bi-dm-five-1366.png",fullPage:false});
+ const dockHeight=await inspector.evaluate(el=>el.getBoundingClientRect().height);
  await runner.getByRole("button",{name:"Inspect Guard"}).click();
  await inspector.getByText("Hold the entrance.",{exact:true}).waitFor();
+ assert.equal(await inspector.evaluate(el=>el.getBoundingClientRect().height),dockHeight,
+   "Selecting a shorter reference must not collapse the docked inspector and move controls.");
  assert.match(await inspector.innerText(),/DM-controlled combat reference/);
  await inspector.getByRole("button",{name:/Roll Shortspear · Melee · Strength · 1 hand attack/}).click();
  await inspector.getByRole("button",{name:/Roll Shortspear · Melee · Strength · 1 hand damage/}).click();
@@ -222,6 +265,8 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await page.reload(); await runner.waitFor();
  await runner.getByRole("button",{name:"Inspect Test Mage",exact:true}).click();
  await inspector.locator(".bi-reference-entry").getByText("Encounter blast",{exact:true}).waitFor();
+ await inspector.locator(".bi-condition-reference summary").filter({hasText:"Command"}).click();
+ await inspector.locator(".bi-condition-reference").filter({hasText:"Command"}).getByText("The target must make a Wisdom saving throw.").waitFor();
  assert.match(await inspector.locator(".bi-quick-ability").filter({hasText:"INT"}).innerText(),/INT\s+18/);
  await inspector.getByRole("button",{name:"Roll Encounter blast: 2d6+1"}).click();
  assert.match(await inspector.innerText(),/Encounter blast: \[.*\] \+1 =/);

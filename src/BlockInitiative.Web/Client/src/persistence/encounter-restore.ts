@@ -1,3 +1,4 @@
+import { restoreFollowUps } from "../combat/combat-follow-ups.js";
 import {
     addCondition
 } from "../conditions/condition-model";
@@ -7,7 +8,7 @@ import {
 } from "../combat/kaiju-combat-state";
 import { restoreReferenceUses } from "../combat/reference-resources.js";
 import { restoreLegendaryActionRuntime } from "../combat/legendary-actions";
-import { participationChanged, restoreOutOfCombat } from "../combatant-participation";
+import { participationChanged, restoreOutOfCombat, restoreArrivalRounds } from "../combatant-participation";
 import { restoreActedRounds } from "../combatant-turn-markers";
 import {
     restoreCombatantReorderRuntime
@@ -280,6 +281,8 @@ export class EncounterRestoreSession {
         restoreActedRounds(
             this.saved.actedRounds);
         restoreOutOfCombat(this.saved.outOfCombat ?? []);
+        restoreArrivalRounds(this.saved.arrivalRounds ?? {});
+        restoreFollowUps(this.saved.followUps ?? []);
         window.dispatchEvent(new Event(participationChanged));
         restoreCombatantReorderRuntime(
             this.saved.reorderRuntime);
@@ -514,6 +517,8 @@ function applyCombatantBase(
     saved: SavedCombatant
 ): void {
     card.dataset.id = saved.id;
+    const side=card.querySelector<HTMLInputElement>("[data-field='combat-side']");
+    if(side)side.value=saved.combatSideOverride??"";
     if (saved.procedure) writeProcedure(card, saved.procedure, false);
     setDataset(
         card,
@@ -958,7 +963,8 @@ function restoreConditions(
                         condition.browserHref,
                     origin: condition.origin,
                     rulesetId: condition.rulesetId ?? null,
-                    ruleId: condition.ruleId ?? null
+                    ruleId: condition.ruleId ?? null,
+                    referenceCategory: condition.referenceCategory
                 });
         }
     }
@@ -1116,8 +1122,7 @@ function restoreRunnerValues(
 
     for (const combatant of ordered.filter(
         combatant =>
-            combatant.groupId !== "players"
-            && combatant.blockType === "standard")) {
+            combatant.blockType === "standard")) {
         const hp = saved.standard[combatant.id];
         const card = runnerCard(root, combatant.id);
         if (!hp || !card) continue;

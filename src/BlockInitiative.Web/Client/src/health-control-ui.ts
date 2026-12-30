@@ -1,3 +1,4 @@
+import { recordFollowUpDamage } from "./combat/combat-follow-ups.js";
 import { requestEnhancement } from "./render-lifecycle.js";
 /**
  * Enhances existing hit-point fields with a keyboard-editable current/max
@@ -100,7 +101,7 @@ function enhanceHealthRow(row: HTMLElement): void {
     if (!current || !max) return;
 
     row.dataset.compactHealthReady = "true";
-    controls.replaceWith(buildHealthEditor(current, max, true));
+    controls.replaceWith(buildHealthEditor(current, max, true, row.dataset.combatantId));
 }
 
 function syncFullHealthDefault(current: HTMLElement, max: HTMLElement): void {
@@ -143,7 +144,7 @@ function syncFullHealthDefault(current: HTMLElement, max: HTMLElement): void {
     }
 }
 
-function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDamage = false): HTMLElement {
+function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDamage = false, combatantId?: string): HTMLElement {
     renameLabel(current, "Current HP");
     renameLabel(max, "Max HP");
 
@@ -259,7 +260,7 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
 
     popover.addEventListener("pointerdown", event => event.stopPropagation());
     subtract.onclick = () => {
-        if (applyAdjustment(current, max, amountInput, -1) && sheetDamageStaged) {
+        if (applyAdjustment(current, max, amountInput, -1, combatantId) && sheetDamageStaged) {
             sheetDamageStaged = false;
             amountInput.value = "";
             sheetStatus.textContent = "Applied to this combatant.";
@@ -293,7 +294,7 @@ function displayValue(value: string): string {
     return trimmed === "" ? "—" : trimmed;
 }
 
-function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amountInput: HTMLInputElement, direction: -1 | 1): boolean {
+function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amountInput: HTMLInputElement, direction: -1 | 1, combatantId?: string): boolean {
     const currentInput = currentField.querySelector<HTMLInputElement>("input[type='number']");
     const maxInput = maxField.querySelector<HTMLInputElement>("input[type='number']");
     if (!currentInput) return false;
@@ -330,6 +331,12 @@ function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amoun
         next = Math.min(next, fallbackMax);
     }
 
+    // Only an explicit runtime damage adjustment records a follow-up hit.
+    // Restoring saved HP or seeding a statblock must never trigger checks.
+    if(direction<0&&combatantId&&amount>0&&recordFollowUpDamage(combatantId,amount)){
+        window.dispatchEvent(new Event("block-initiative:combat-state-change"));
+        requestEnhancement();
+    }
     currentInput.value = String(next);
     currentInput.dispatchEvent(new Event("input", { bubbles: true }));
     currentInput.dispatchEvent(new Event("change", { bubbles: true }));

@@ -1,3 +1,4 @@
+import { readFollowUps } from "../combat/combat-follow-ups.js";
 /**
  * Captures a complete encounter snapshot from the current setup, runner,
  * and feature-owned runtime state. Saving must include optional Kaiju,
@@ -11,7 +12,7 @@ import { readProcedure } from "../combat/combatant-procedure-ui.js";
 import { readKaijuRuntimeMetadata } from "../combat/kaiju-combat-state";
 import { readReferenceUses } from "../combat/reference-resources.js";
 import { readLegendaryActionRuntime } from "../combat/legendary-actions";
-import { captureOutOfCombat } from "../combatant-participation";
+import { captureOutOfCombat, captureArrivalRounds } from "../combatant-participation";
 import { captureActedRounds } from "../combatant-turn-markers";
 import {
     captureCombatantReorderRuntime
@@ -105,6 +106,8 @@ export function captureEncounter(
         rulesCoreLinks: Array.from(context.rulesCoreLinks),
         actedRounds: captureActedRounds(),
         outOfCombat: captureOutOfCombat(),
+        arrivalRounds: captureArrivalRounds(),
+        followUps: readFollowUps(),
         reorderRuntime:
             captureCombatantReorderRuntime()
     };
@@ -226,6 +229,7 @@ function captureCombatant(card: HTMLElement): SavedCombatant {
                 "flat-footed-armor-class"),
         exposedTouchArmorClass: captureArmorClass(card, "setup-exposed-touch-armor-class", "exposed-touch-armor-class"),
         blockType,
+        combatSideOverride:card.querySelector<HTMLInputElement>("[data-field='combat-side']")?.value.trim()??"",
         controllerId:
             card.querySelector<HTMLSelectElement>(
                 "[data-field='controller']")?.value
@@ -288,7 +292,8 @@ function captureConditions(
             browserHref: condition.browserHref,
             origin: condition.origin,
             rulesetId: condition.rulesetId ?? null,
-            ruleId: condition.ruleId ?? null
+            ruleId: condition.ruleId ?? null,
+            ...(condition.referenceCategory==="spell"?{referenceCategory:"spell" as const}:{})
         }));
 }
 
@@ -330,8 +335,7 @@ function captureRunnerCombat(
 
     for (const combatant of ordered.filter(
         combatant =>
-            combatant.groupId !== "players"
-            && combatant.blockType === "standard")) {
+            combatant.blockType === "standard")) {
         const card = runnerCard(root, combatant.id);
         if (!card) continue;
 
