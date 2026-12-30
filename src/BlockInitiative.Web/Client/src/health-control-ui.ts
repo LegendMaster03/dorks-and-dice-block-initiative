@@ -1,3 +1,4 @@
+import { requestEnhancement } from "./render-lifecycle.js";
 /**
  * Enhances existing hit-point fields with a keyboard-editable current/max
  * control and adjustment actions. Input bounds and active edits must remain
@@ -240,7 +241,7 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
     updateSummary();
 
     currentInput?.addEventListener("input", updateSummary);
-    currentInput?.addEventListener("change", updateSummary);
+    currentInput?.addEventListener("change", () => { updateSummary(); requestEnhancement(); });
     maxInput?.addEventListener("input", updateSummary);
     maxInput?.addEventListener("change", updateSummary);
 

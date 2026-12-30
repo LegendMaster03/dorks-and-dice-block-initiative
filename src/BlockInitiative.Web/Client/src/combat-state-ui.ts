@@ -4,6 +4,7 @@
  * this file responds to roster and turn-state lifecycle events.
  */
 
+import { renderSetup, renderRunner } from "./combat/combatant-procedure-ui.js";
 import {
     clearKaijuCombatState,
     ensureKaijuCombatSetup,
@@ -110,6 +111,7 @@ function enhanceCombatSetup(root: HTMLElement): void {
         installBlockTypeListener(card, typeSelect);
 
         if (typeSelect.value === "kaiju") {
+            card.querySelector("[data-role='combatant-procedure']")?.remove();
             clearStandardCombatState(combatantId);
             ensureKaijuCombatSetup(card, combatantId, root);
             continue;
@@ -118,6 +120,7 @@ function enhanceCombatSetup(root: HTMLElement): void {
         if ((card.dataset.alliance ?? "") !== "players") {
             clearKaijuCombatState(combatantId);
             ensureStandardCombatSetup(card, combatantId);
+            renderSetup(card);
             continue;
         }
 
@@ -150,5 +153,7 @@ function syncRunnerCombatState(root: HTMLElement): void {
         syncStandardCombatState(card, combatant, isActive);
         syncKaijuCombatState(root, card, combatant, isActive);
         syncLegendaryActionState(card, combatant);
+        const setup = Array.from(root.querySelectorAll<HTMLElement>(".bi-entry[data-id]")).find(entry=>entry.dataset.id===combatant.id);
+        if(setup && combatant.blockType==="standard")renderRunner(setup,card);
     }
 }

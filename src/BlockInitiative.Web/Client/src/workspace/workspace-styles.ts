@@ -211,6 +211,9 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-inspector-details .bi-health-row[hidden]{display:none!important}
 .block-initiative-app.bi-workspace.bi-stats-hidden .bi-combatant-inspector,.block-initiative-app.bi-workspace.bi-stats-hidden .bi-inspect-combatant{display:none!important}
 .block-initiative-app.bi-workspace.bi-stats-hidden .bi-encounter-workspace{grid-template-columns:minmax(9rem,15%) minmax(0,1fr);grid-template-areas:"title advance" "notice notice" "nav controls" "nav hint" "nav blocks"}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"]{display:grid;gap:.35rem;min-width:0}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"] [hidden],.block-initiative-app.bi-workspace [data-action="add-kaiju"][hidden],.block-initiative-app.bi-workspace [data-side-action="add-kaiju-block"][hidden],.block-initiative-app.bi-workspace [data-field="block-type"][hidden],.block-initiative-app.bi-workspace [data-role="legacy-block-type"][hidden]{display:none!important}
+.block-initiative-app.bi-workspace .bi-inspector-details [data-card-state="procedure"] input{min-width:0}
 .block-initiative-app.bi-workspace .bi-inspector-details [data-card-state="kaiju"] input,.block-initiative-app.bi-workspace .bi-inspector-details [data-card-state="legendary"] input{min-width:0}
 @media(max-width:1250px){
   .block-initiative-app.bi-workspace .bi-encounter-workspace.bi-inspector-expanded{grid-template-areas:"title advance" "notice notice" "nav nav" "controls controls" "hint hint" "blocks blocks" "inspector inspector"}

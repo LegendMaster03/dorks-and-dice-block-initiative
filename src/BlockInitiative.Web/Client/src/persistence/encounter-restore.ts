@@ -506,11 +506,14 @@ function clickForNewCard(
         ?? null;
 }
 
+import { writeProcedure } from "../combat/combatant-procedure-ui.js";
+
 function applyCombatantBase(
     card: HTMLElement,
     saved: SavedCombatant
 ): void {
     card.dataset.id = saved.id;
+    if (saved.procedure) writeProcedure(card, saved.procedure, false);
     setDataset(
         card,
         "campaignCharacterId",

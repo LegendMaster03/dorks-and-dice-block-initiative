@@ -55,6 +55,7 @@ export type SavedCondition = {
 };
 
 export type SavedCombatant = {
+    procedure?: import("../integrations/rules-core/combatant-procedures.js").Procedure;
     id: string;
     name: string;
     initiative: string;

@@ -41,7 +41,8 @@ const assert = require("node:assert/strict");
   let enemy = setup.locator('.bi-entry[data-alliance="enemies"]').first();
   await enemy.locator('[data-field="name"]').fill("Raider");
   await enemy.locator('[data-field="initiative"]').fill("10");
-  await setup.getByRole("button", { name: "+ Kaiju", exact: true }).click();
+  // Simulate creation through the legacy-save restoration path.
+  await setup.locator("[data-action='add-kaiju']").evaluate(button => button.click());
   let k = setup.locator('.bi-entry:has([data-combat-setup="kaiju"])').first();
   await k.locator('[data-field="name"]').fill("Colossus");
   await k.locator('[data-field="initiative"]').fill("5");

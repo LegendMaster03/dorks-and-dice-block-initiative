@@ -105,8 +105,8 @@ function enhance(root: HTMLElement): void {
 
     const details = addSide.closest("details");
     const helper = details?.querySelector<HTMLElement>(".bi-row .bi-muted");
-    if (helper && helper.textContent !== "Add another side, then add Standard or Kaiju blocks within it.") {
-        helper.textContent = "Add another side, then add Standard or Kaiju blocks within it.";
+    if (helper && helper.textContent !== "Add another side, then add combatant blocks within it.") {
+        helper.textContent = "Add another side, then add combatant blocks within it.";
     }
 
     // Migrate any legacy free-standing custom combatants into a single side so
@@ -145,7 +145,7 @@ function createSideShell(others: HTMLElement, initialName: string): HTMLElement 
   <div class="bi-field"><label>Side name</label><input class="bi-other-side-name" data-role="side-name"></div>
   <div class="bi-other-side-actions">
     <button type="button" class="btn btn-sm btn-outline-secondary" data-side-action="add-standard-block">+ Block</button>
-    <button type="button" class="btn btn-sm btn-outline-secondary" data-side-action="add-kaiju-block">+ Kaiju block</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-side-action="add-kaiju-block" hidden>+ Kaiju block</button>
     <button type="button" class="btn btn-sm btn-outline-danger" data-side-action="remove-side">Remove side</button>
   </div>
 </div>

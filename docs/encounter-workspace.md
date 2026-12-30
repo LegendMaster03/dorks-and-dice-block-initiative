@@ -34,3 +34,5 @@ Run separately from normal CI against a disposable standalone service. Do not po
    ```
 
 Use `BLOCK_INITIATIVE_TEST_URL` for a different local port, or `CHROMIUM_EXECUTABLE_PATH` for an installed Chromium executable. The scripts exercise the real standalone API and generate screenshots in temporary directories. Hosted Rules Core statblocks, authorized campaign imports and character-sheet integration require a separate authenticated development deployment check.
+
+New complex combatants use [combatant procedures](combatant-procedures.md). Legacy Kaiju saves remain readable.

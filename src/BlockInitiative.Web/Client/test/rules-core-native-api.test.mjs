@@ -335,3 +335,37 @@ test("loads and reopens edition-qualified static SRD records without native proj
         assert.deepEqual(requested, ["/api/consumer/v1/rulesets", search, details, details]);
     }
 });
+
+test("native combatant types use the same fingerprint-pinned consumer route", async () => {
+    const {loadProcedure, normalizeProcedure, swarmStrength} = await import("../.test-dist/integrations/rules-core/combatant-procedures.js");
+    const root = "/api/consumer/v1/rulesets/first-party-001";
+    const creature = "monster.wolf";
+    const id = "native:first-party-001:monster.wolf?level=2";
+    const envelope = {contractVersion:1,rulesetId:"first-party-001",ruleId:creature,fingerprint};
+    const groupAttack = {profileId:"bite",attackBonus:3,damageDice:[{count:2,faces:6,staticModifier:0,damageTypeId:"piercing"}]};
+    const requested = mockApi({
+        [root+"/rules/"+creature]:{body:{rulesetId:"first-party-001",fingerprint,rule:{id:creature}}},
+        [root+"/combatant-reference/"+creature+"?fingerprint="+fingerprint+"&type=advanced&level=2"]:{body:{...envelope,combatantType:"advanced",preview:{status:"partial",advancedComponents:[{id:"wings",functionId:"flight",movementMode:"fly",impairedSpeedPercent:50}]}}},
+        [root+"/combatant-reference/"+creature+"?fingerprint="+fingerprint+"&type=swarm&level=2&formation=loose"]:{body:{...envelope,combatantType:"swarm",preview:{status:"preview",maximumHitPoints:14,bloodiedAtHitPoints:6,initiativeModifier:2,movementSpeeds:{walk:40},footprintSizeId:"size.medium",attack:groupAttack},bloodiedAttack:{...groupAttack,damageDice:[{...groupAttack.damageDice[0],count:1}]}}}
+    });
+    const adv=await loadProcedure(id,"advanced");
+    assert.equal(adv.parts[0].id,"wings");
+    assert.equal(adv.parts[0].maximum,null,"Core did not establish a component HP pool");
+    const s=await loadProcedure(id,"swarm",{formation:"loose"});
+    assert.equal(s.swarm.threshold,6,"must not hardcode half HP");
+    assert.equal(swarmStrength(s.swarm,7),"full");
+    assert.equal(swarmStrength(s.swarm,6),"bloodied");
+    assert.equal(swarmStrength(s.swarm,0),"defeated");
+    assert.equal(s.swarm.attack.damage[0].count,2);
+    assert.equal(s.swarm.bloodiedAttack.damage[0].count,1);
+    assert.equal(normalizeProcedure(JSON.parse(JSON.stringify(s))).swarm.threshold,6);
+    assert.equal(requested.length,4);
+    await assert.rejects(loadProcedure("native:dnd-5e:monster.wolf","swarm"),/native creature/);
+});
+
+test("procedure normalization does not turn invalid swarm data into mechanical defaults",async()=>{
+    const {normalizeProcedure}=await import("../.test-dist/integrations/rules-core/combatant-procedures.js");
+    assert.equal(normalizeProcedure({type:"swarm",swarm:{maximum:10,threshold:10}}).type,"standard");
+    const advanced=normalizeProcedure({type:"advanced",parts:[{id:"p",name:"Custom pool",maximum:20,current:7,impaired:true,note:"Custom"}]});
+    assert.deepEqual(advanced.parts[0],{id:"p",name:"Custom pool",maximum:20,current:7,impaired:true,note:"Custom"});
+});

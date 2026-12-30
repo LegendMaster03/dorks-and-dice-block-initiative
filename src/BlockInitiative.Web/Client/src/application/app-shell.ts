@@ -60,7 +60,7 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
           <div class="bi-steps">
             <div class="bi-step"><strong>1. Build the roster</strong><div class="bi-muted">Players are simple. Non-player sides can use grouped initiative and Rules Core monster data.</div></div>
             <div class="bi-step"><strong>2. Build blocks</strong><div class="bi-muted">Initiative placement and side determine turn blocks. Adjacent members of one side always share a turn block.</div></div>
-            <div class="bi-step"><strong>3. Run combat</strong><div class="bi-muted">Track the active block, health, Kaiju state, and creatures joining mid-fight.</div></div>
+            <div class="bi-step"><strong>3. Run combat</strong><div class="bi-muted">Track the active block, health, combatant state, and creatures joining mid-fight.</div></div>
           </div>
           <div data-role="block-rule-copy">
             <strong>Block rule</strong>
@@ -83,7 +83,7 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
           <div class="bi-side-body" data-role="players"></div>
         </section>
         <section class="bi-side">
-          <div class="bi-side-head"><div><strong>Enemies</strong><div class="bi-muted">The default non-player side. Add other sides below when the encounter needs them.</div></div><button class="btn btn-sm btn-outline-secondary" data-action="add-kaiju">+ Kaiju</button></div>
+          <div class="bi-side-head"><div><strong>Enemies</strong><div class="bi-muted">The default non-player side. Add other sides below when the encounter needs them.</div></div><button class="btn btn-sm btn-outline-secondary" data-action="add-kaiju" hidden>+ Kaiju</button></div>
           <div class="bi-side-body">
             <div class="bi-enemy-options">
               <div class="bi-field"><label>Non-player initiative method</label><select data-role="enemy-method"><option value="average">Tactical groups</option><option value="individual">Individual placement</option></select></div>
@@ -95,7 +95,7 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
           </div>
         </section>
       </div>
-      <details><summary>Other sides</summary><div class="bi-row mt-2"><span class="bi-muted">Add another side, then add Standard or Kaiju blocks within it.</span><button class="btn btn-sm btn-outline-secondary" data-action="add-other">+ Side</button></div><div class="bi-list mt-2" data-role="others"></div></details>
+      <details><summary>Other sides</summary><div class="bi-row mt-2"><span class="bi-muted">Add another side, then add combatant blocks within it.</span><button class="btn btn-sm btn-outline-secondary" data-action="add-other">+ Side</button></div><div class="bi-list mt-2" data-role="others"></div></details>
       <aside class="bi-setup-order-panel" data-role="setup-order-preview">
         <h3>Turn order preview</h3>
         <div data-role="setup-order-body" aria-live="polite"></div>

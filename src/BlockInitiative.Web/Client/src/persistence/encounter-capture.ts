@@ -7,6 +7,7 @@
 import {
     conditionsFor
 } from "../conditions/condition-model";
+import { readProcedure } from "../combat/combatant-procedure-ui.js";
 import { readKaijuRuntimeMetadata } from "../combat/kaiju-combat-state";
 import { readLegendaryActionRuntime } from "../combat/legendary-actions";
 import { captureOutOfCombat } from "../combatant-participation";
@@ -190,6 +191,7 @@ function captureCombatant(card: HTMLElement): SavedCombatant {
             : "standard";
 
     return {
+        procedure: readProcedure(card),
         id: card.dataset.id ?? crypto.randomUUID(),
         name:
             card.querySelector<HTMLInputElement>(
