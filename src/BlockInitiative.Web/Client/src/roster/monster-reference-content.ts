@@ -70,7 +70,7 @@ function textLines(value: unknown): string[] {
     if (typeof object.name === "string" && children.length) children[0] = `${object.name}: ${children[0]}`;
     return children;
 }
-function rollsIn(raw: string): ReferenceRoll[] {
+export function rollsIn(raw: string): ReferenceRoll[] {
     const rolls = new Map<string, ReferenceRoll>();
     for (const match of raw.matchAll(/\{@(hit|damage|dice)\s+([^{}|]+)(?:\|[^{}]*)?\}/gi)) {
         if (match[1].toLowerCase() === "hit" && /^[+-]?\d+$/.test(match[2])) {
@@ -139,6 +139,16 @@ export function importedReferenceSections(document: Record<string, unknown>, rul
         if(spells.length)sections.push({title:"Spellcasting",entries:spells});
     }
     const summary: ReferenceEntry[] = [];
+    if (typeof document.legendaryActionsLair === "number") {
+        summary.push({name:"Legendary actions in lair",text:String(document.legendaryActionsLair)+" uses instead of the normal maximum. Set the encounter-specific maximum when fighting in its lair."});
+    }
+    if (Array.isArray(document.ac)) {
+        for (const value of document.ac) {
+            const alternate = record(value);
+            if (alternate && typeof alternate.ac === "number" && typeof alternate.condition === "string")
+                summary.push({name:"Conditional AC", text:readableReferenceText(String(alternate.ac)+" "+alternate.condition)});
+        }
+    }
     for(const [key,label] of [["senses","Senses"],["languages","Languages"],["size","Size"],["type","Creature type"],["alignment","Alignment"],["passive","Passive perception"],["cr","Challenge rating"],["pb","Proficiency bonus"]]){
         const raw=document[key];
         const labels:Record<string,string>={T:"Tiny",S:"Small",M:"Medium",L:"Large",H:"Huge",G:"Gargantuan"};
@@ -179,7 +189,24 @@ export function importedReferencePools(document:Record<string,unknown>):Referenc
             if(limited)add(`import-${key}-${index}`,name.slice(0,limited.index).trim(),Number(limited[1]),limited[2]);
         });
     }
-    add("legendary-actions","Legendary actions",document.legendaryActions,"As specified by legendary action rules");
+    const release=record(document.source)?.release;
+    // The promoted SRD structured format omits the ordinary three-use
+    // allowance. Non-SRD/custom records must supply an explicit maximum.
+    const srd=release==="srd-5.1"||release==="srd-5.2.1";
+    const legendary=Array.isArray(document.legendary)?document.legendary:[];
+    const maximum=document.legendaryActions??(srd&&legendary.length?3:null);
+    add("legendary-actions","Legendary actions",maximum,srd?"Regain at the start of the creature's turn":"As specified by legendary action rules");
+    const legendaryPool=pools.find(pool=>pool.id==="legendary-actions");
+    if(legendaryPool&&srd){
+        legendaryPool.spends=legendary.flatMap(raw=>{
+            const name=record(raw)?.name;
+            if(typeof name!=="string")return [];
+            const costMatch=/\(Costs? (\d+) Actions?\)/i.exec(name);
+            const cost=costMatch?Number(costMatch[1]):1;
+            return Number.isSafeInteger(cost)&&cost>0&&cost<=legendaryPool.maximum?
+                [{label:readableReferenceText(name)+(costMatch?"":" (1 action)"),cost}]:[];
+        });
+    }
     if(Array.isArray(document.spellcasting))document.spellcasting.forEach((raw,index)=>{
         const row=record(raw);if(!row)return;
         const caster=typeof row.name==="string"?readableReferenceText(row.name):"Spellcasting";

@@ -1,3 +1,5 @@
+import { createManualReferenceEditor, updateManualReferenceSource } from "./roster/manual-reference-editor.js";
+import { parseManualReferences } from "./roster/manual-reference-model.js";
 /**
  * Enhances setup and encounter cards with editable combat statistics, active
  * turn presentation, and manual/Rules Core template stat projection.
@@ -409,7 +411,7 @@ function ensureManualStatsSetup(card: HTMLElement): HTMLElement {
         textEntryField("Damage reduction", "damage-reduction", "e.g. 10/adamantine")
     );
 
-    body.append(note, basics, abilities, defenses);
+    body.append(note, basics, abilities, defenses, createManualReferenceEditor());
     details.append(summary, body);
 
     const anchor = card.querySelector<HTMLElement>(":scope > .bi-condition-setup")
@@ -481,6 +483,7 @@ function textEntryField(labelText: string, key: string, placeholder: string): HT
 }
 
 function applyImportedPlaceholders(panel: HTMLElement, stats: MonsterCombatStats): void {
+    updateManualReferenceSource(panel, stats);
     setPlaceholder(panel, "armor-class", stats.armorClass);
     setPlaceholder(panel, "touch-armor-class", stats.touchArmorClass);
     setPlaceholder(
@@ -603,6 +606,8 @@ function readManualStats(card: HTMLElement): MonsterCombatStats | null {
     }
 
     const stats: MonsterCombatStats = {
+        manualReferences: parseManualReferences(readInputText(panel, "manual-reference-json") ?? ""),
+        encounterNotes: readInputText(panel, "combat-notes") ?? "",
         armorClass: readInputText(panel, "armor-class"),
         touchArmorClass:
             readInputText(panel, "touch-armor-class"),
@@ -632,7 +637,7 @@ function readManualStats(card: HTMLElement): MonsterCombatStats | null {
         stats.conditionImmunities,
         stats.damageReduction
     ].some(Boolean);
-    return hasScalar || hasAbilityValue ? stats : null;
+    return hasScalar || hasAbilityValue || stats.manualReferences?.length || stats.encounterNotes ? stats : null;
 }
 
 function readSetupArmorClass(
@@ -792,7 +797,7 @@ function paintQuickStats(
         if (defenses.childElementCount) panel.append(defenses);
     }
 
-    if(stats?.referencePools?.length && combatant && templateId)panel.append(renderReferencePools(document,combatant.id,templateId,stats.referencePools));
+    if(stats?.referencePools?.length && combatant)panel.append(renderReferencePools(document,combatant.id,templateId ?? "manual:"+combatant.id,stats.referencePools));
     if (stats?.referenceNotes?.length || stats?.attacks?.length || stats?.referenceSections?.length) {
         const notes = document.createElement("details");
         const summary = document.createElement("summary");
@@ -1004,6 +1009,10 @@ function installStyles(documentRef: Document): void {
 .block-initiative-app .bi-quick-stat-entry-abilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
 .block-initiative-app .bi-quick-stat-entry-ability{display:grid;grid-template-columns:auto 1fr 1fr;gap:.4rem;align-items:end;border:1px solid var(--bi-border);border-radius:.45rem;padding:.45rem}
 .block-initiative-app .bi-quick-stat-entry-ability>strong{align-self:center}
+.block-initiative-app .bi-manual-reference,.block-initiative-app .bi-manual-reference-row{border:1px solid var(--bi-border);border-radius:.45rem;padding:.55rem}
+.block-initiative-app .bi-manual-reference-rows,.block-initiative-app .bi-manual-reference-row{display:grid;gap:.5rem}
+.block-initiative-app .bi-manual-reference textarea{min-height:4rem;width:100%;resize:vertical}
+.block-initiative-app .bi-manual-reference>button,.block-initiative-app .bi-manual-reference>select{margin:.4rem .35rem .4rem 0}
 .block-initiative-app .bi-quick-stats-defense-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
 .block-initiative-app.bi-stats-hidden .bi-quick-stats,
 .block-initiative-app.bi-stats-hidden .bi-integrated-state{display:none!important}

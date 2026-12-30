@@ -208,3 +208,35 @@ test("projects imported combat actions, spell allowances, and dice without nativ
     assert.ok(stats.referencePools.some(p=>p.name==="Level 1 spell slots"&&p.maximum===4));
     assert.equal(stats.referenceSections.find(s=>s.title==="Spellcasting").entries[0].links[0].rulesetId,"dnd-5e");
 });
+
+test("manual encounter data overrides one source entry without modifying the catalog", () => {
+    const base = projectMonsterCombatStats({ int: 10, save:{int:"+2"}, ac:[12,{ac:15,condition:"with shield"}],
+        trait:[{name:"Unusual trait",entries:["Original"]},{name:"Unaffected",entries:["Retain"]}] }, "5e");
+    const local = projectMonsterCombatStats({int:16}, "");
+    local.abilities.INT.save = null;
+    local.manualReferences=[{id:"local-a",section:"Traits",name:"Unusual trait",text:"Encounter variation",
+        modifier:"5",formula:"2d6+3",maximum:"3",recovery:"day",hide:false}];
+    local.encounterNotes="DM note";
+    const merged=mergeMonsterCombatStats(base,local);
+    assert.equal(merged.abilities.INT.save,5);
+    const traits=merged.referenceSections.find(s=>s.title==="Traits").entries;
+    assert.equal(traits[0].text,"Encounter variation");
+    assert.equal(traits[0].rolls[1].label,"2d6+3");
+    assert.equal(traits[1].text,"Retain");
+    assert.equal(base.referenceSections.find(s=>s.title==="Traits").entries[0].text,"Original");
+    assert.equal(merged.referencePools[0].maximum,3);
+    assert.equal(merged.referenceSections[0].title,"Encounter notes");
+    assert.ok(merged.referenceSections.find(s=>s.title==="Creature reference").entries.some(e=>e.text==="15 with shield"));
+});
+
+test("promoted SRD legendary pool retains the implicit allowance and explicit action costs", () => {
+    const stats=projectMonsterCombatStats({source:{release:"srd-5.1"},legendary:[
+        {name:"Example strike",entries:["Test."]},
+        {name:"Example movement (Costs 2 Actions)",entries:["Test."]}
+    ]},"5e");
+    const pool=stats.referencePools.find(p=>p.id==="legendary-actions");
+    assert.equal(pool.maximum,3);
+    assert.deepEqual(pool.spends.map(s=>s.cost),[1,2]);
+    const unknown=projectMonsterCombatStats({legendary:[{name:"Unknown",entries:["Test."]}]},"");
+    assert.equal(unknown.referencePools,undefined);
+});

@@ -191,7 +191,10 @@ function captureCombatant(card: HTMLElement): SavedCombatant {
             ? "kaiju"
             : "standard";
 
+    const quickStats=card.querySelector<HTMLElement>("[data-quick-stats-setup]");
+    const quickStatsControls=quickStats?captureControls(quickStats).filter(c=>c.key.startsWith("quick-stat:")&&c.value!==""):[];
     return {
+        ...(quickStatsControls.length?{quickStatsControls}:{}),
         procedure: readProcedure(card),
         id: card.dataset.id ?? crypto.randomUUID(),
         name:

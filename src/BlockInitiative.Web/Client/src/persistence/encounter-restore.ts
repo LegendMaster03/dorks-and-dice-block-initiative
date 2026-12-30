@@ -659,6 +659,8 @@ function restoreEnhancementState(
         if (!card) continue;
 
         restoreArmorClasses(card, combatant);
+        const quickStats=card.querySelector<HTMLElement>("[data-quick-stats-setup]");
+        if(quickStats && combatant.quickStatsControls)applyControls(quickStats,combatant.quickStatsControls);
 
         const panel =
             card.querySelector<HTMLElement>(

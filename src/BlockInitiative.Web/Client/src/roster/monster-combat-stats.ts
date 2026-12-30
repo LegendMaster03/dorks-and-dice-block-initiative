@@ -17,6 +17,8 @@ export interface CombatAbilityStat {
 }
 
 export interface MonsterCombatStats {
+    manualReferences?: import("./manual-reference-model.js").ManualReference[];
+    encounterNotes?: string;
     referenceNotes?: string[];
     referenceSections?: ReferenceSection[];
     referencePools?: ReferencePool[];

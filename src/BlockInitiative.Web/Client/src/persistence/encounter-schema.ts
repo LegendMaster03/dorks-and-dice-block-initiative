@@ -78,6 +78,8 @@ export type SavedCombatant = {
     monsterMetaText: string;
     setupAreaCount: number;
     setupControls: SavedControl[];
+    /** Explicit per-combatant reference/stat overrides, independent of health controls. */
+    quickStatsControls?: SavedControl[];
     conditions: SavedCondition[];
 };
 

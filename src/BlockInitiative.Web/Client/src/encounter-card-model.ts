@@ -4,6 +4,7 @@
  * rewriting either source.
  */
 
+import { applyManualReferences } from "./roster/manual-reference-model.js";
 import type { MonsterCombatStats } from "./roster/monster-combat-stats";
 
 export interface QuickStatsDefenseRow {
@@ -15,7 +16,7 @@ export function mergeMonsterCombatStats(
     base: MonsterCombatStats | null,
     override: MonsterCombatStats | null
 ): MonsterCombatStats | null {
-    if (!base) return override;
+    if (!base) return override ? applyManualReferences(override, override.manualReferences ?? [], override.encounterNotes) : null;
     if (!override) return base;
 
     const abilities = {} as MonsterCombatStats["abilities"];
@@ -25,11 +26,13 @@ export function mergeMonsterCombatStats(
         abilities[key] = {
             score: overrideAbility.score ?? baseAbility.score,
             modifier: overrideAbility.score !== null ? overrideAbility.modifier : baseAbility.modifier,
-            save: overrideAbility.save ?? baseAbility.save
+            save: overrideAbility.save ?? (
+                overrideAbility.score !== null && overrideAbility.modifier !== null && baseAbility.modifier !== null && baseAbility.save !== null
+                    ? baseAbility.save - baseAbility.modifier + overrideAbility.modifier : baseAbility.save)
         };
     }
 
-    return {
+    return applyManualReferences({
         ...base,
         armorClass: override.armorClass ?? base.armorClass,
         touchArmorClass: override.touchArmorClass ?? base.touchArmorClass,
@@ -47,7 +50,7 @@ export function mergeMonsterCombatStats(
         ...(base.attacks ? { attacks: base.attacks } : {}),
         ...(base.referenceNotes ? { referenceNotes: base.referenceNotes } : {}),
         damageReduction: override.damageReduction ?? base.damageReduction
-    };
+    }, override.manualReferences ?? [], override.encounterNotes);
 }
 
 export function defenseRows(stats: MonsterCombatStats | null): QuickStatsDefenseRow[] {

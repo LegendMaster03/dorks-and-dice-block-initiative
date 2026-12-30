@@ -143,7 +143,10 @@ function duplicateEnemy(group: HTMLElement, source: HTMLElement): void {
 
     if (templateId) {
         if (templateClone?.onclick) {
+            const before=new Set([...group.querySelectorAll<HTMLElement>(".bi-entry[data-id]")].map(card=>card.dataset.id));
             templateClone.click();
+            const target=[...group.querySelectorAll<HTMLElement>(".bi-entry[data-id]")].find(card=>card.dataset.id&&!before.has(card.dataset.id));
+            if(target){copyHealthWhenReady(source,target);copyQuickStatsWhenReady(source,target);}
             scheduleToolRoot();
             return;
         }
@@ -412,6 +415,7 @@ function duplicateManualEnemy(group: HTMLElement, source: HTMLElement): void {
     if (sourceModifier && targetModifier) setInputValue(targetModifier, sourceModifier.value);
 
     copyHealthWhenReady(source, target);
+    copyQuickStatsWhenReady(source, target);
     scheduleToolRoot();
 }
 
