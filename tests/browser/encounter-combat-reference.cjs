@@ -287,6 +287,7 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
   }
  }
  await page.reload(); await runner.waitFor({timeout:20000});
+ assert.deepEqual(await runner.locator(".bi-runner-member .bi-runner-member-identity strong").allTextContents(),["Mira","Adult Red Dragon","Test Mage","Ancient Red Dragon","Guard","Native Mage"],"Reload restores the exact individual roster without a placeholder creature.");
  await runner.getByRole("button",{name:"Inspect Test Mage",exact:true}).click();
  await inspector.locator(".bi-reference-entry").getByText("Encounter blast",{exact:true}).waitFor();
  await inspector.locator(".bi-condition-reference summary").filter({hasText:"Command"}).click();

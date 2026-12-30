@@ -75,7 +75,7 @@ function configure(root: HTMLElement): void {
         }
 
         addGroup.addEventListener("click", event => {
-            if (method.value !== "individual") return;
+            if (method.value !== "individual" || addGroup.dataset.restoreGroup === "true") return;
             event.preventDefault();
             event.stopImmediatePropagation();
             addIndividualEnemy(enemySide, addGroup, originalAddGroup);
