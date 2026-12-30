@@ -18,6 +18,7 @@ export type PreviewDetail = {
 
 export type TurnStateDetail = {
     request?: {
+        combatants?: readonly { id: string }[];
         advanceCount?: number;
         resumeActiveCombatantId?: string | null;
     };

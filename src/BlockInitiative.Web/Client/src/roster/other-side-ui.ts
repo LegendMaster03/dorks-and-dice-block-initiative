@@ -103,12 +103,6 @@ function enhance(root: HTMLElement): void {
     if (addSide.title !== title) addSide.title = title;
     others.classList.add("bi-other-sides");
 
-    const details = addSide.closest("details");
-    const helper = details?.querySelector<HTMLElement>(".bi-row .bi-muted");
-    if (helper && helper.textContent !== "Add another side, then add combatant blocks within it.") {
-        helper.textContent = "Add another side, then add combatant blocks within it.";
-    }
-
     // Migrate any legacy free-standing custom combatants into a single side so
     // an older in-progress setup does not keep treating every creature as a side.
     const loose = Array.from(others.children).filter((child): child is HTMLElement =>

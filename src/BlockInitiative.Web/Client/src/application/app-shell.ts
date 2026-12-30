@@ -54,9 +54,9 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
         <p class="mb-1">Set up the encounter, choose an initiative mode, and run combat.</p>
         <p class="bi-muted mb-0" data-role="host-status"></p>
       </div>
-      <details data-role="initiative-guide">
-        <summary>How this tool works</summary>
-        <div class="bi-guide-body">
+      <div data-role="initiative-guide" class="bi-guide-control">
+        <button type="button" class="btn btn-sm btn-outline-secondary" aria-expanded="false" aria-controls="bi-initiative-guide-body">How this tool works</button>
+        <div class="bi-guide-body" id="bi-initiative-guide-body" hidden>
           <div class="bi-steps">
             <div class="bi-step"><strong>1. Build the roster</strong><div class="bi-muted">Players are simple. Non-player sides can use grouped initiative and Rules Core monster data.</div></div>
             <div class="bi-step"><strong>2. Build blocks</strong><div class="bi-muted">Initiative placement and side determine turn blocks. Adjacent members of one side always share a turn block.</div></div>
@@ -67,7 +67,7 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
             <p class="bi-muted mb-0">Initiative is sorted normally. Consecutive combatants from the same side form one turn block, even when their member block types differ. Players in the same player block may act in any order. If the first and last blocks belong to the same side, the lower block skips its separate round-one activation and joins the higher block across the round boundary.</p>
           </div>
         </div>
-      </details>
+      </div>
     </header>
     <section class="bi-message bi-warning" data-role="hex-crawl-handoff" hidden></section>
     <section class="card card-body bi-grid" data-role="setup">
@@ -95,7 +95,10 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
           </div>
         </section>
       </div>
-      <details><summary>Other sides</summary><div class="bi-row mt-2"><span class="bi-muted">Add another side, then add combatant blocks within it.</span><button class="btn btn-sm btn-outline-secondary" data-action="add-other">+ Side</button></div><div class="bi-list mt-2" data-role="others"></div></details>
+      <section class="bi-side bi-additional-sides" aria-label="Other sides">
+        <div class="bi-side-head"><div><strong>Other sides</strong><div class="bi-muted">Add independent allies, neutral creatures, or rival factions.</div></div><button class="btn btn-sm btn-outline-secondary" data-action="add-other">+ Side</button></div>
+        <div class="bi-side-body bi-list" data-role="others"></div>
+      </section>
       <aside class="bi-setup-order-panel" data-role="setup-order-preview">
         <h3>Turn order preview</h3>
         <div data-role="setup-order-body" aria-live="polite"></div>
@@ -108,6 +111,13 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
     <section data-role="message" hidden></section>
     <section class="bi-grid" data-role="results"></section>`;
     root.append(shell);
+    // Keep assistance optional without mixing a browser-native disclosure into the toolbar.
+    const guide = shell.querySelector<HTMLButtonElement>("[data-role='initiative-guide'] button")!;
+    const guideBody = shell.querySelector<HTMLElement>("#bi-initiative-guide-body")!;
+    guide.addEventListener("click", () => {
+        guideBody.hidden = !guideBody.hidden;
+        guide.setAttribute("aria-expanded", String(!guideBody.hidden));
+    });
     return shell;
 }
 

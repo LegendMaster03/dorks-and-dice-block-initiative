@@ -389,8 +389,9 @@ test("application shell keeps guidance compact and secondary controls readable a
 
     assert.match(
         shell,
-        /<details data-role="initiative-guide">[\s\S]*?<div class="bi-steps">[\s\S]*?data-role="block-rule-copy"[\s\S]*?<\/details>/);
-    assert.match(shell, /<summary>How this tool works<\/summary>/);
+        /<div data-role="initiative-guide"[\s\S]*?<div class="bi-steps">[\s\S]*?data-role="block-rule-copy"/);
+    assert.match(shell, /aria-expanded="false" aria-controls="bi-initiative-guide-body">How this tool works<\/button>/);
+    assert.match(shell, /<section class="bi-side bi-additional-sides" aria-label="Other sides">/);
     assert.match(
         shell,
         /\.bi-muted\{color:var\(--bs-secondary-color,currentColor\);opacity:1\}/);

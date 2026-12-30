@@ -19,6 +19,7 @@ import {
 
 import { hasParticipant, participationChanged } from "../combatant-participation";
 import { advanceToParticipant } from "./runner-participation";
+import { syncStandardSetupHealth } from "../combat/standard-combat-state";
 
 type RunnerSession = {
     request: InitiativePreviewRequest;
@@ -265,6 +266,9 @@ export class EncounterRunnerController {
         if (!this.session || this.isMutationBlocked) return;
 
         this.editing = true;
+        for (const card of this.options.setup.querySelectorAll<HTMLElement>(".bi-entry[data-id]")) {
+            syncStandardSetupHealth(card, card.dataset.id ?? "");
+        }
         this.options.setup.hidden = false;
         this.options.results.replaceChildren();
         this.options.previewButton.textContent =

@@ -83,6 +83,21 @@ export function ensureStandardCombatSetup(
     card.append(panel);
 }
 
+/** The roster is a second view of the same tracked health, not a snapshot
+ * of starting HP. Refresh it when the DM returns to setup from combat. */
+export function syncStandardSetupHealth(card: HTMLElement, combatantId: string): void {
+    const state = standardStates.get(combatantId);
+    const panel = card.querySelector<HTMLElement>("[data-combat-setup='standard']");
+    if (!state || !panel) return;
+    const { maxHp, currentHp } = state;
+    for (const [field, value] of [["max-hp", maxHp], ["current-hp", currentHp]] as const) {
+        const input = panel.querySelector<HTMLInputElement>(`input[data-combat-field='${field}']`);
+        if (!input || input.value === (value === null ? "" : String(value))) continue;
+        input.value = value === null ? "" : String(value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+}
+
 export function syncStandardCombatState(
     card: HTMLElement,
     combatant: PreviewCombatant,
