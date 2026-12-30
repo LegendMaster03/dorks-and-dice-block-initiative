@@ -49,8 +49,8 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
     shell.innerHTML = `
     <header class="bi-grid">
       <div>
-        <h2 class="h4 mb-1">Block Initiative</h2>
-        <p class="mb-1">Set up the encounter, choose an initiative mode, and run combat.</p>
+        <h1 class="h4 mb-1">Initiative Tracker</h1>
+        <p class="mb-1">Run tabletop combat with standard or block initiative. Track turns, HP, conditions, creature statblocks, and dice rolls.</p>
         <p class="bi-muted mb-0" data-role="host-status"></p>
       </div>
       <div data-role="initiative-guide" class="bi-guide-control">
