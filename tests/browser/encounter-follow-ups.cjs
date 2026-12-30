@@ -50,9 +50,10 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  assert.match(await title.locator('[data-role="follow-up-due"]').innerText(),/Maintain effect/);
  assert.match(await follow("Maintain effect").innerText(),/Recorded damage: 6, 9/);
  await follow("Maintain effect").getByRole("button",{name:"Resolve follow-up for Ari: Maintain effect after damage"}).click();
+ await follow("Maintain effect").getByText(/Recorded damage: 9$/).waitFor();
  assert.match(await follow("Maintain effect").innerText(),/Recorded damage: 9/);
  await follow("Ready action").getByRole("button",{name:"Resolve follow-up for Ari: Ready action when ally moves"}).click();
- assert.equal(await follow("Ready action").count(),0);
+ await follow("Ready action").waitFor({state:"detached"});
  // A new lower initiative actor should not take a turn this round if the
  // DM schedules them to enter on the following round.
  await runner.getByRole("button",{name:"Add / edit combatants"}).click();
@@ -68,6 +69,7 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  assert.match(await card("Late ally").innerText(),/Joins round 2/);
  assert.match(await title.locator('[data-role="follow-up-due"]').innerText(),/Maintain effect/);
  await title.locator("details").first().click();
+ await follow("Maintain effect").getByText(/Recorded damage: 9$/).waitFor();
  assert.match(await follow("Maintain effect").innerText(),/Recorded damage: 9/);
  await runner.getByRole("button",{name:"Next turn"}).click();
  await p.waitForFunction(()=>document.querySelector(".bi-workspace-title h3")?.textContent.includes("Opponent"));
