@@ -23,6 +23,7 @@ import type { PreviewCombatant } from "./combat-state-types";
 type StandardState = {
     maxHp: number | null;
     currentHp: number | null;
+    temporaryHp: number | null;
 };
 
 const standardStates = new Map<string, StandardState>();
@@ -50,7 +51,8 @@ export function ensureStandardCombatSetup(
 
     const state = standardStates.get(combatantId) ?? {
         maxHp: null,
-        currentHp: null
+        currentHp: null,
+        temporaryHp: null
     };
     standardStates.set(combatantId, state);
 
@@ -79,7 +81,9 @@ export function ensureStandardCombatSetup(
             "Current HP",
             state.currentHp,
             value => { state.currentHp = value; },
-            "current-hp")
+            "current-hp"),
+        numberField("Temporary HP", state.temporaryHp, value => { state.temporaryHp = value; },
+            "temporary-hp", NON_NEGATIVE_TRACKER_LIMITS)
     );
     card.append(panel);
 }
@@ -90,8 +94,8 @@ export function syncStandardSetupHealth(card: HTMLElement, combatantId: string):
     const state = standardStates.get(combatantId);
     const panel = card.querySelector<HTMLElement>("[data-combat-setup='standard']");
     if (!state || !panel) return;
-    const { maxHp, currentHp } = state;
-    for (const [field, value] of [["max-hp", maxHp], ["current-hp", currentHp]] as const) {
+    const { maxHp, currentHp, temporaryHp } = state;
+    for (const [field, value] of [["max-hp", maxHp], ["current-hp", currentHp], ["temporary-hp", temporaryHp]] as const) {
         const input = panel.querySelector<HTMLInputElement>(`input[data-combat-field='${field}']`);
         if (!input || input.value === (value === null ? "" : String(value))) continue;
         input.value = value === null ? "" : String(value);
@@ -129,7 +133,8 @@ function renderHealthRow(
 ): HTMLElement {
     const state = standardStates.get(combatant.id) ?? {
         maxHp: null,
-        currentHp: null
+        currentHp: null,
+        temporaryHp: null
     };
     standardStates.set(combatant.id, state);
 
@@ -165,17 +170,22 @@ function renderHealthRow(
                 paintHpStatus(status, state);
             },
             "max-hp",
-            NON_NEGATIVE_TRACKER_LIMITS)
+            NON_NEGATIVE_TRACKER_LIMITS),
+        numberField("Temporary HP", state.temporaryHp, value => {
+            state.temporaryHp = value;
+            paintHpStatus(status, state);
+        }, "temporary-hp", NON_NEGATIVE_TRACKER_LIMITS)
     );
 
     const amount = amountField();
     controls.append(
         amount.wrapper,
         actionButton("Damage", "btn-outline-secondary", () => {
+            const absorbed = Math.min(state.temporaryHp ?? 0, amount.value());
+            if (absorbed > 0) state.temporaryHp = (state.temporaryHp ?? 0) - absorbed;
             state.currentHp = Math.max(
                 TRACKER_LIMITS.min,
-                (state.currentHp ?? state.maxHp ?? 0)
-                    - amount.value());
+                (state.currentHp ?? state.maxHp ?? 0) - (amount.value() - absorbed));
             paintHpStatus(status, state);
         }),
         actionButton("Heal", "btn-outline-secondary", () => {

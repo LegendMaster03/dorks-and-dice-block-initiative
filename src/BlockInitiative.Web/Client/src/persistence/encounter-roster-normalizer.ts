@@ -347,7 +347,8 @@ function normalizeStandardRuntimeMap(
             currentHp:
                 stringOrEmpty(item.currentHp),
             maxHp:
-                stringOrEmpty(item.maxHp)
+                stringOrEmpty(item.maxHp),
+            temporaryHp: stringOrEmpty(item.temporaryHp)
         };
     }
     return result;

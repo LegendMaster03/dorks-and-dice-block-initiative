@@ -71,9 +71,12 @@ function enhance(root: HTMLElement): void {
             }
         }
 
-        const shouldHideActions = !grouped;
+        // Individual initiative determines turn placement, not whether two
+        // creatures can share a prepared statblock. The global + Enemy action
+        // already handles new types; keep the quick duplicate choices here.
+        renderDuplicateButtons(group, duplicateActions, grouped);
+        const shouldHideActions = !grouped && !duplicateActions.childElementCount;
         if (actions.hidden !== shouldHideActions) actions.hidden = shouldHideActions;
-        if (grouped) renderDuplicateButtons(group, duplicateActions);
 
         for (const card of group.querySelectorAll<HTMLElement>("[data-role='group-members'] .bi-entry[data-id]")) {
             const templateActions = card.querySelector<HTMLElement>("[data-role='template-actions']");
@@ -88,9 +91,9 @@ type DuplicateCandidate = {
     source: HTMLElement;
 };
 
-function renderDuplicateButtons(group: HTMLElement, container: HTMLElement): void {
+function renderDuplicateButtons(group: HTMLElement, container: HTMLElement, grouped:boolean): void {
     const candidates = duplicateCandidates(group);
-    const signature = candidates.map(candidate => `${candidate.key}:${candidate.baseName}`).join("|");
+    const signature = String(grouped)+":"+candidates.map(candidate => `${candidate.key}:${candidate.baseName}:${candidate.source.dataset.id}`).join("|");
     if (container.dataset.signature === signature) return;
     container.dataset.signature = signature;
     container.replaceChildren();
@@ -100,7 +103,8 @@ function renderDuplicateButtons(group: HTMLElement, container: HTMLElement): voi
         button.type = "button";
         button.className = "btn btn-sm btn-outline-secondary";
         button.textContent = `+ Another ${candidate.baseName}`;
-        button.title = `Add another ${candidate.baseName} to this tactical group.`;
+        button.title = grouped ? `Add another ${candidate.baseName} to this tactical group.` :
+            `Add another ${candidate.baseName} with its own initiative.`;
         button.onclick = () => duplicateEnemy(group, candidate.source);
         container.append(button);
     }

@@ -18,7 +18,7 @@ export function createReferenceRollMode(document: Document): HTMLElement {
 }
 
 export function referenceRollButton(document: Document, context: string, roll: ReferenceRoll,
-    result: HTMLElement, root: HTMLElement): HTMLButtonElement {
+    result: HTMLElement, root: HTMLElement, identifyRoll = false): HTMLButtonElement {
     const button=document.createElement("button");
     button.type="button"; button.className="btn bi-reference-roll";
     button.textContent=roll.label;
@@ -33,7 +33,7 @@ export function referenceRollButton(document: Document, context: string, roll: R
         if(dice){
             const rolls=Array.from({length:dice.count},()=>rollDie("normal",dice.faces).selected);
             const total=rolls.reduce((sum,value)=>sum+value,modifier);
-            result.textContent=`${context}: [${rolls.join(", ")}]${modifier?" "+signedModifier(modifier):""} = ${total}`;
+            result.textContent=`${context}: [${rolls.join(", ")}]${modifier?" "+signedModifier(modifier):""} = ${total}${identifyRoll?" · "+roll.label:""}`;
         }else{
             const mode=root.querySelector<HTMLSelectElement>("[data-reference-roll-mode]")?.value;
             const rolled=rollD20(normalizeD20RollMode(mode));
@@ -89,13 +89,19 @@ export function renderReferenceSections(document: Document, sections: ReferenceS
             if(entry.text){const text=document.createElement("div");text.textContent=entry.text;row.append(text);}
             if(entry.rolls?.length){
                 const controls=document.createElement("div");controls.className="bi-reference-rolls";
-                const result=createRollResult(document);
+                // Different damage components must remain independently visible;
+                // rolling cold after fire must not erase the fire damage result.
+                const independent=entry.rolls.filter(roll=>roll.dice).length>1;
+                const results: HTMLElement[]=[];
+                const shared=createRollResult(document);
                 for(const roll of entry.rolls){
-                    if(rolling)controls.append(referenceRollButton(document,entry.name||section.title,roll,result,root));
-                    else {const value=document.createElement("span");value.textContent=roll.label;controls.append(value);}
+                    if(rolling){
+                        const result=independent?createRollResult(document):shared;
+                        controls.append(referenceRollButton(document,entry.name||section.title,roll,result,root,independent));
+                        if(!results.includes(result))results.push(result);
+                    }else {const value=document.createElement("span");value.textContent=roll.label;controls.append(value);}
                 }
-                row.append(controls);
-                if(rolling)row.append(result);
+                row.append(controls,...results);
             }
             for(const link of entry.links??[])row.append(renderReferenceLink(document,link,root,rolling));
             group.append(row);

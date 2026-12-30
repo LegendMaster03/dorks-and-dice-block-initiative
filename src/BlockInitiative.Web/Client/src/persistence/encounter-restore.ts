@@ -1,3 +1,4 @@
+import { restoreEncounterNotebook } from "../combat/encounter-notebook.js";
 import { restoreFollowUps } from "../combat/combat-follow-ups.js";
 import {
     addCondition
@@ -283,6 +284,7 @@ export class EncounterRestoreSession {
         restoreOutOfCombat(this.saved.outOfCombat ?? []);
         restoreArrivalRounds(this.saved.arrivalRounds ?? {});
         restoreFollowUps(this.saved.followUps ?? []);
+        restoreEncounterNotebook(this.saved.encounterNotebook);
         window.dispatchEvent(new Event(participationChanged));
         restoreCombatantReorderRuntime(
             this.saved.reorderRuntime);
@@ -798,6 +800,7 @@ function restoreRunnerValuesIntoSetup(
 
         setLabeledInput(panel, "Max HP", hp.maxHp);
         setLabeledInput(panel, "Current HP", hp.currentHp);
+        setLabeledInput(panel, "Temporary HP", hp.temporaryHp ?? "");
     }
 
     for (const [id, kaiju] of Object.entries(saved.kaiju)) {
@@ -1137,6 +1140,7 @@ function restoreRunnerValues(
             "current-hp",
             "Current HP",
             hp.currentHp);
+        setCombatInput(card, "temporary-hp", "Temporary HP", hp.temporaryHp ?? "");
     }
 
     for (const combatant of ordered.filter(

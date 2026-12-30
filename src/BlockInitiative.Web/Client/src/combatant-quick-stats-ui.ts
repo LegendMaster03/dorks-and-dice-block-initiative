@@ -1,3 +1,4 @@
+import { updateLegendaryReferenceAvailability } from "./combat/legendary-actions.js";
 import { createManualReferenceEditor, updateManualReferenceSource } from "./roster/manual-reference-editor.js";
 import { parseManualReferences } from "./roster/manual-reference-model.js";
 /**
@@ -712,6 +713,8 @@ function paintQuickStats(
     templateId?: string
 ): void {
     const existing = getEncounterCardSlot(row, "quick-stats");
+    if(combatant)updateLegendaryReferenceAvailability(row,combatant.id,
+        Boolean(stats?.referencePools?.some(pool=>pool.name.trim().toLowerCase()==="legendary actions")));
     const initiative = combatant?.initiativeModifier ?? stats?.initiativeModifier ?? null;
     if (!stats && initiative === null) {
         existing?.remove();
@@ -1012,6 +1015,13 @@ function installStyles(documentRef: Document): void {
 .block-initiative-app .bi-quick-stat-entry-ability>strong{align-self:center}
 .block-initiative-app .bi-manual-reference,.block-initiative-app .bi-manual-reference-row{border:1px solid var(--bi-border);border-radius:.45rem;padding:.55rem}
 .block-initiative-app .bi-manual-reference-rows,.block-initiative-app .bi-manual-reference-row{display:grid;gap:.5rem}
+.block-initiative-app .bi-manual-entry-toggle{width:100%;text-align:left;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.block-initiative-app .bi-manual-entry-toggle:before{content:"▸ ";font-size:.7rem}
+.block-initiative-app .bi-manual-entry-toggle[aria-expanded="true"]:before{content:"▾ "}
+.block-initiative-app .bi-manual-reference-fields:not([hidden]){display:grid;gap:.5rem;grid-template-columns:repeat(2,minmax(0,1fr));padding:.15rem 0}
+.block-initiative-app .bi-manual-reference-fields .bi-reference-description{grid-column:1/-1}
+.block-initiative-app .bi-manual-reference-fields input{min-width:0;max-width:100%}
+@media(max-width:600px){.block-initiative-app .bi-manual-reference-fields:not([hidden]){grid-template-columns:minmax(0,1fr)}}
 .block-initiative-app .bi-manual-reference textarea{min-height:4rem;width:100%;resize:vertical}
 .block-initiative-app .bi-manual-reference>button,.block-initiative-app .bi-manual-reference>select{margin:.4rem .35rem .4rem 0}
 .block-initiative-app .bi-quick-stats-defense-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}

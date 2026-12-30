@@ -198,6 +198,13 @@ export function installWorkspaceStyles(documentRef: Document): void {
   min-width:0;
 }
 .block-initiative-app.bi-workspace .bi-workspace-column-head{padding:.2rem .65rem;font-size:.68rem;font-weight:650;text-transform:uppercase;letter-spacing:.025em;color:var(--bs-secondary-color,currentColor)}
+/* Keep column labels legible when a large roster scrolls under the turn bar.
+ * Leave the roster itself in the page flow so health/condition popovers and
+ * drag-and-drop are not clipped by a second scrolling container. */
+@media(min-width:851px){
+ .block-initiative-app.bi-workspace .bi-workspace-column-head{position:sticky;top:calc(var(--bi-sticky-top) + var(--bi-turn-toolbar-height,6rem));z-index:11;background:var(--bi-panel);border-bottom:1px solid var(--bi-line)}
+ .block-initiative-app.bi-workspace .bi-runner-block{scroll-margin-top:calc(var(--bi-sticky-top) + var(--bi-turn-toolbar-height,6rem) + 1.7rem)}
+}
 .block-initiative-app.bi-workspace .bi-runner-member{border:0;border-top:1px solid var(--bi-line);border-radius:0;padding:.55rem .65rem;min-height:3rem;background:var(--bi-panel);position:relative;overflow:visible}
 .block-initiative-app.bi-workspace .bi-runner-member:last-child{border-radius:0 0 .5rem .5rem}
 .block-initiative-app.bi-workspace .bi-runner-member.bi-inspected{outline:2px solid var(--bi-other);outline-offset:-2px}
@@ -219,7 +226,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat="ac"]>span,.block-initiative-app.bi-workspace .bi-card-secondary-health-label{display:none}
 .block-initiative-app.bi-workspace .bi-card-secondary-health{grid-column:5;grid-row:1;min-width:0;display:grid;justify-items:stretch;gap:.25rem}
 .block-initiative-app.bi-workspace .bi-card-secondary-health .bi-hp-editor{width:100%;min-width:0}
-.block-initiative-app.bi-workspace .bi-card-secondary-health .bi-hp-summary{width:100%;min-width:0;padding:.25rem .2rem;font-size:.76rem;background:transparent;border-color:var(--bi-line)}
+.block-initiative-app.bi-workspace .bi-card-secondary-health .bi-hp-summary{width:100%;min-width:0;padding:.25rem .2rem;font-size:.76rem;background:transparent;border-color:var(--bi-line);white-space:normal;overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace .bi-card-secondary-health.bi-has-health-bar::after{content:"";height:.26rem;border-radius:4px;background:linear-gradient(to right,var(--bi-health) var(--bi-hp-fraction),var(--bi-raised) var(--bi-hp-fraction))}
 .block-initiative-app.bi-workspace .bi-card-secondary-health.bi-low-health::after{background:linear-gradient(to right,var(--bi-low-health) var(--bi-hp-fraction),var(--bi-raised) var(--bi-hp-fraction))}
 .block-initiative-app.bi-workspace .bi-card-condition-summary{grid-column:6;grid-row:1;display:flex;flex-wrap:wrap;gap:.18rem;min-width:0}
@@ -265,6 +272,15 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-inspector-expanded .bi-combatant-inspector{position:static}
 .block-initiative-app.bi-workspace .bi-combatant-inspector [data-role="inspector-summary"]{display:grid;gap:.65rem;min-width:0}
 .block-initiative-app.bi-workspace .bi-inspector-metrics:not([hidden]){display:grid;gap:.65rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-encounter-notebook{min-width:0;font-size:.8rem;border:1px solid var(--bi-line);border-radius:.45rem;padding:.35rem .5rem;background:var(--bi-panel)}
+.block-initiative-app.bi-workspace .bi-encounter-notebook>summary{cursor:pointer;overflow-wrap:anywhere;font-weight:600}
+.block-initiative-app.bi-workspace .bi-notebook-body{display:grid;gap:.55rem;max-height:11rem;overflow:auto;padding:.5rem 0;overscroll-behavior:contain}
+.block-initiative-app.bi-workspace .bi-notebook-body label{display:grid;gap:.2rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-notebook-body textarea,.block-initiative-app.bi-workspace .bi-notebook-body input{width:100%;min-width:0}
+.block-initiative-app.bi-workspace .bi-notebook-counter,.block-initiative-app.bi-workspace .bi-notebook-counter-form{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(3rem,5rem) auto auto;gap:.3rem;align-items:center}
+.block-initiative-app.bi-workspace .bi-notebook-counter>span{overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace .bi-notebook-counter-form{grid-template-columns:minmax(0,1fr) minmax(3rem,5rem) auto}
+.block-initiative-app.bi-workspace .bi-notebook-counter-form small{grid-column:1/-1}
 .block-initiative-app.bi-workspace .bi-inspector-name{font-size:1.12rem;overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace .bi-inspector-health,.block-initiative-app.bi-workspace .bi-inspector-condition{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.55rem 0;border-top:1px solid var(--bi-line);border-bottom:1px solid var(--bi-line);font-size:.8rem}
 .block-initiative-app.bi-workspace .bi-inspector-health>strong{font-size:1rem;margin-left:auto}

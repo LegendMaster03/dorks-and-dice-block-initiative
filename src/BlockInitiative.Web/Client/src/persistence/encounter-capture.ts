@@ -1,3 +1,4 @@
+import { readEncounterNotebook } from "../combat/encounter-notebook.js";
 import { readFollowUps } from "../combat/combat-follow-ups.js";
 /**
  * Captures a complete encounter snapshot from the current setup, runner,
@@ -108,6 +109,7 @@ export function captureEncounter(
         outOfCombat: captureOutOfCombat(),
         arrivalRounds: captureArrivalRounds(),
         followUps: readFollowUps(),
+        encounterNotebook: readEncounterNotebook(),
         reorderRuntime:
             captureCombatantReorderRuntime()
     };
@@ -351,7 +353,8 @@ function captureRunnerCombat(
                     card,
                     "max-hp",
                     "Max HP")?.value
-                ?? ""
+                ?? "",
+            temporaryHp: combatInput(card, "temporary-hp", "Temporary HP")?.value ?? ""
         };
     }
 

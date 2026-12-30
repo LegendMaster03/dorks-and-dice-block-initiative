@@ -201,7 +201,7 @@ export function importedReferencePools(document:Record<string,unknown>):Referenc
         legendaryPool.spends=legendary.flatMap(raw=>{
             const name=record(raw)?.name;
             if(typeof name!=="string")return [];
-            const costMatch=/\(Costs? (\d+) Actions?\)/i.exec(name);
+            const costMatch=/\(Costs? (\d+) (?:Actions?|Uses?)\)/i.exec(name);
             const cost=costMatch?Number(costMatch[1]):1;
             return Number.isSafeInteger(cost)&&cost>0&&cost<=legendaryPool.maximum?
                 [{label:readableReferenceText(name)+(costMatch?"":" (1 action)"),cost}]:[];
