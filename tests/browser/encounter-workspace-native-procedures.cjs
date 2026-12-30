@@ -37,8 +37,14 @@ const {chromium}=client("playwright");
  await page.goto(base);
  const setup=page.locator('[data-role="setup"]');
  const sourceControl=setup.locator("[data-role='statblock-source-control']");
+ const context=setup.locator("[data-role='encounter-context']");
+ await context.waitFor({state:"visible"});
+ assert.equal(await sourceControl.isVisible(),false,"Context controls are collapsed initially");
+ assert.match(await context.innerText(),/Source: Dorks & Dice/);
+ await context.getByRole("button",{name:"Change",exact:true}).click();
  await sourceControl.waitFor({state:"visible"});
- assert.equal(await sourceControl.evaluate(el=>Boolean(el.previousElementSibling?.querySelector("[data-role='players']")) && Boolean(el.nextElementSibling?.querySelector("[data-role='enemy-groups']"))),true,"Monster search source appears between players and enemies");
+ assert.equal(await sourceControl.evaluate(el=>Boolean(el.closest("[data-role='encounter-context']")) && !el.closest(".bi-sides")),true,"Source is separate from combatant setup");
+ await context.getByRole("button",{name:"Done",exact:true}).click();
 
  const player=setup.locator('.bi-entry[data-alliance="players"]').first();
  await player.locator('[data-field="name"]').fill("Mira");

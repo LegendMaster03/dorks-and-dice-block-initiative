@@ -74,6 +74,20 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace [data-encounter-persistence-bar] .bi-actions{gap:.35rem}
 .block-initiative-app.bi-workspace [data-role='setup']{padding:.85rem;gap:.8rem;grid-template-columns:minmax(0,1fr) minmax(15rem,21%);align-items:start;background:transparent;border:0}
 .block-initiative-app.bi-workspace [data-role='setup']>*:not(.bi-setup-order-panel){grid-column:1;min-width:0}
+.block-initiative-app.bi-workspace [data-role='setup']>.bi-encounter-context{grid-column:1/-1;grid-row:1}
+.block-initiative-app.bi-workspace [data-role='setup']:has(>.bi-encounter-context:not([hidden]))>.bi-setup-order-panel{grid-row:2/span var(--bi-setup-rows,7)}
+.block-initiative-app.bi-workspace .bi-encounter-context{background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.55rem;padding:.6rem .8rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-context-bar{display:flex;justify-content:space-between;align-items:center;gap:.6rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-context-summary{display:flex;align-items:center;gap:.35rem .75rem;flex-wrap:wrap;min-width:0}
+.block-initiative-app.bi-workspace .bi-context-summary>strong{font-size:.84rem;white-space:nowrap}
+.block-initiative-app.bi-workspace .bi-context-summary>span{font-size:.78rem;color:var(--bs-secondary-color,currentColor);overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace .bi-context-bar>button{flex:none}
+.block-initiative-app.bi-workspace .bi-context-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.7rem 1.2rem;border-top:1px solid var(--bi-line);padding-top:.65rem;margin-top:.6rem;align-items:start;min-width:0}
+.block-initiative-app.bi-workspace .bi-context-source{display:grid;gap:.45rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-context-body .bi-field select{width:100%;min-width:0}
+.block-initiative-app.bi-workspace .bi-context-body .bi-muted{font-size:.77rem;overflow-wrap:anywhere}
+@media(max-width:1250px){.block-initiative-app.bi-workspace [data-role='setup']>.bi-encounter-context,.block-initiative-app.bi-workspace [data-role='setup']:has(>.bi-encounter-context:not([hidden]))>.bi-setup-order-panel{grid-row:auto!important}}
+
 .block-initiative-app.bi-workspace .bi-setup-order-panel{grid-column:2;grid-row:1/span var(--bi-setup-rows,7);position:sticky;top:var(--bi-sticky-top);align-self:start;min-width:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.65rem;padding:.85rem}
 .block-initiative-app.bi-workspace .bi-setup-order-panel h3{font-size:.95rem;font-weight:700;margin:0 0 .65rem}
 .block-initiative-app.bi-workspace .bi-setup-order-panel [data-role='setup-order-body']{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.6rem;font-size:.82rem}
@@ -95,9 +109,6 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-mode-example-side.adversaries{color:var(--bi-adversaries)}
 .block-initiative-app.bi-workspace .bi-mode-example-side.shared-turn{border:1px solid currentColor;border-radius:.35rem;padding:.2rem}
 .block-initiative-app.bi-workspace .bi-mode-example-side>span{display:grid;place-items:center;width:1.55rem;height:1.55rem;border:1px solid currentColor;border-radius:.25rem;background:var(--bi-panel);font-size:.82rem;font-weight:700}
-/* Keep search settings alongside the roster entries that use them. */
-.block-initiative-app.bi-workspace .bi-monster-source{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center}
-@media(max-width:800px){.block-initiative-app.bi-workspace .bi-monster-source{grid-template-columns:minmax(0,1fr)}}
 .block-initiative-app.bi-workspace .bi-side,.block-initiative-app.bi-workspace .bi-tactical-group{background:var(--bi-panel);border-color:var(--bi-line)}
 .block-initiative-app.bi-workspace .bi-side-head{background:var(--bi-raised);border-radius:.55rem .55rem 0 0}
 .block-initiative-app.bi-workspace .bi-side-head:has([data-action="add-player"]) strong{color:var(--bi-party)}

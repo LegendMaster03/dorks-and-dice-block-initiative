@@ -1,3 +1,4 @@
+import { requestEnhancement } from "../render-lifecycle.js";
 /**
  * Coordinates setup combatants, tactical groups, controllers, and roster
  * readiness. The controller translates editable cards into API inputs;
@@ -174,12 +175,14 @@ export class RosterController {
         void discoverCombatantTypes(enabled);
         const control = this.query<HTMLElement>("[data-role='statblock-source-control']");
         control.hidden = !enabled;
+        requestEnhancement();
         if (!enabled) return;
         const select = this.query<HTMLSelectElement>("[data-role='statblock-source']");
         const help = this.query<HTMLElement>("[data-role='statblock-source-help']");
         const defaultHelp = help.textContent;
         select.onchange = () => {
             if (isStatblockSourceId(select.value)) this.monsters.setSearchSource(select.value, this.options.shell);
+            requestEnhancement();
         };
         let loading = false;
         let loaded = false;
@@ -200,6 +203,7 @@ export class RosterController {
                 help.textContent = "Other catalogs could not be loaded. Focus this selector to retry, or enter a manual combatant.";
             } finally {
                 loading = false;
+                requestEnhancement();
             }
         };
         select.onfocus = () => void discover();

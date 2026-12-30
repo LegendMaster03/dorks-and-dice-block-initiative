@@ -104,7 +104,11 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await nativeMage.locator('[data-field="name"]').fill("Native Mage");
  await nativeMage.locator('[data-role="monster-results"]').getByText("Native Mage",{exact:true}).click();
  await nativeMage.locator('[data-field="initiative"]').fill("3");
+ const contextPanel=setup.locator("[data-role='encounter-context']");
+ await contextPanel.getByRole("button",{name:"Change",exact:true}).click();
  await setup.locator('[data-role="statblock-source"]').selectOption("dnd-5e");
+ await contextPanel.getByRole("button",{name:"Done",exact:true}).click();
+ assert.match(await contextPanel.innerText(),/Source: D&D 5e/i);
  await setup.locator('[data-action="add-member"]').first().click();
  const mage=setup.locator('.bi-entry[data-alliance="enemies"]').nth(4);
  await mage.locator('[data-field="name"]').fill("Test Mage");
@@ -282,7 +286,8 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   }
  }
- await page.reload(); await runner.waitFor();
+ await page.reload(); await runner.waitFor({timeout:20000});
+ assert.deepEqual(await runner.locator(".bi-runner-member .bi-runner-member-identity strong").allTextContents(),["Mira","Adult Red Dragon","Test Mage","Ancient Red Dragon","Guard","Native Mage"],"Reload restores the exact individual roster without a placeholder creature.");
  await runner.getByRole("button",{name:"Inspect Test Mage",exact:true}).click();
  await inspector.locator(".bi-reference-entry").getByText("Encounter blast",{exact:true}).waitFor();
  await inspector.locator(".bi-condition-reference summary").filter({hasText:"Command"}).click();

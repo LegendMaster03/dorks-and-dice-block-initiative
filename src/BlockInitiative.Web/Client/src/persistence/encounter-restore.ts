@@ -360,7 +360,12 @@ function restoreEnemyGroup(
         Array.from(
             container.querySelectorAll<HTMLElement>(
                 ":scope > .bi-tactical-group")));
-    add.click();
+    // Restoring a saved group must recreate its exact membership. The
+    // individual-placement UI normally turns this button into "+ Enemy",
+    // which would otherwise create a blank member or append to a prior group.
+    add.dataset.restoreGroup = "true";
+    try { add.click(); }
+    finally { delete add.dataset.restoreGroup; }
 
     const group =
         Array.from(
