@@ -1,3 +1,4 @@
+import { initializeEncounterWorkspace } from "./workspace/encounter-workspace";
 import { initializeCampaignUi } from "./campaign/campaign-ui";
 import { initializeCombatStateUi } from "./combat-state-ui";
 import { initializeCombatStatsCollapseUi } from "./combat-stats-collapse-ui";
@@ -55,6 +56,7 @@ export function initializeFrontendRuntime(): void {
     initializeEncounterCardAffordancesUi();
     initializeEncounterRunnerPolishUi();
     initializePlayerDisplayOverrides();
+    initializeEncounterWorkspace();
     initializeEncounterPersistence();
 
     // App-level form events are authoritative render/enhancement boundaries.

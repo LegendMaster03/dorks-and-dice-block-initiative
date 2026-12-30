@@ -55,6 +55,7 @@ export type SavedCondition = {
 };
 
 export type SavedCombatant = {
+    procedure?: import("../integrations/rules-core/combatant-procedures.js").Procedure;
     id: string;
     name: string;
     initiative: string;
@@ -62,6 +63,7 @@ export type SavedCombatant = {
     armorClass: string;
     touchArmorClass: string;
     flatFootedArmorClass: string;
+    exposedTouchArmorClass?: string;
     blockType: CombatantBlockType;
     controllerId: string;
     rulesReference: string;

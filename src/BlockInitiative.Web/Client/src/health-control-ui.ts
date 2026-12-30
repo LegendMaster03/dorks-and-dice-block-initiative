@@ -1,3 +1,4 @@
+import { requestEnhancement } from "./render-lifecycle.js";
 /**
  * Enhances existing hit-point fields with a keyboard-editable current/max
  * control and adjustment actions. Input bounds and active edits must remain
@@ -175,7 +176,7 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
     const amount = document.createElement("div");
     amount.className = "bi-field";
     const amountLabel = document.createElement("label");
-    amountLabel.textContent = "Modify by";
+    amountLabel.textContent = "Amount";
     const amountInput = document.createElement("input");
     amountInput.type = "number";
     applyNumberLimits(amountInput, NON_NEGATIVE_TRACKER_LIMITS);
@@ -187,14 +188,16 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
     const subtract = document.createElement("button");
     subtract.type = "button";
     subtract.className = "btn btn-sm btn-outline-secondary";
-    subtract.textContent = "−";
+    subtract.textContent = "− Damage";
+    subtract.classList.add("bi-hp-damage");
     subtract.title = "Subtract the modifier from current HP";
     subtract.setAttribute("aria-label", "Subtract HP modifier");
 
     const add = document.createElement("button");
     add.type = "button";
     add.className = "btn btn-sm btn-outline-secondary";
-    add.textContent = "+";
+    add.textContent = "+ Heal";
+    add.classList.add("bi-hp-heal");
     add.title = "Add the modifier to current HP";
     add.setAttribute("aria-label", "Add HP modifier");
 
@@ -238,7 +241,7 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
     updateSummary();
 
     currentInput?.addEventListener("input", updateSummary);
-    currentInput?.addEventListener("change", updateSummary);
+    currentInput?.addEventListener("change", () => { updateSummary(); requestEnhancement(); });
     maxInput?.addEventListener("input", updateSummary);
     maxInput?.addEventListener("change", updateSummary);
 

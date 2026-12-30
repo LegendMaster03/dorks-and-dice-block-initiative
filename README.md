@@ -25,6 +25,8 @@ The UI deliberately separates ordinary encounter setup from advanced mechanics. 
 
 Kaiju-specific combat tracking is implemented as a dedicated module rather than folded into ordinary enemy HP. It tracks Chaos Threshold, Vulnerable Areas, Behaviour / phase, Rampage, Death Throes, Finishing Blow state, defeat state, and DM overrides. Those values are included in automatic and named encounter saves.
 
+The encounter workspace supports Standard Initiative and Block Initiative with a server-derived setup preview, compact combatant tracker, and a selected-combatant inspector. See [encounter workspace](docs/encounter-workspace.md) for UI behavior and standalone browser acceptance.
+
 ## Stack
 
 - .NET 10 / ASP.NET Core

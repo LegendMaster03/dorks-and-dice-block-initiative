@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseHTML } from "linkedom";
 
-import { collectEncounterCards, mountEncounterCardSlot, mountEncounterCardState, removeEncounterCardState, renderEncounterCard, renderEncounterCardMetrics } from "../.test-dist/encounter-card-renderer.js";
+import { collectEncounterCards, getEncounterCardSlot, setEncounterCardDetailHost, mountEncounterCardSlot, mountEncounterCardState, removeEncounterCardState, renderEncounterCard, renderEncounterCardMetrics } from "../.test-dist/encounter-card-renderer.js";
 import { sheetDamageDraftKey, writeSheetDamageDraft, takeSheetDamageDraft } from "../.test-dist/sheet-damage-draft.js";
 import { initializeHealthControlUi } from "../.test-dist/health-control-ui.js";
 import { projectEncounterAttacks, renderEncounterAttack, rollEncounterDamage } from "../.test-dist/encounter-attack-rolls.js";
@@ -380,4 +380,41 @@ test("a native multi-part attack can explicitly send typed results without rolli
     assert.ok(writeEncounterDamageDraft(window.localStorage,draft,Date.now()));
     assert.equal(takeEncounterDamageDraft(window.localStorage,draft.createdAt+300000),null);
     assert.equal(writeEncounterDamageDraft(window.localStorage,{...draft,parts:[{type:"poison",total:-1}]},Date.now()),false);
+});
+
+
+test("inspector hosts the selected card's actual state and stats without duplicating controls", () => {
+    const card = renderEncounterCard(undefined, { id: "one", name: "Mira", meta: [] });
+    const stats = document.createElement("section");
+    const state = document.createElement("section");
+    const healthRow = document.createElement("article");
+    const hp = document.createElement("div");
+    hp.className = "bi-hp-editor";
+    healthRow.append(hp);
+    mountEncounterCardSlot(card, "quick-stats", stats);
+    mountEncounterCardState(card, "health", healthRow);
+    const host = document.createElement("div");
+    setEncounterCardDetailHost(card, host);
+    assert.equal(getEncounterCardSlot(card, "quick-stats"), stats);
+    assert.equal(stats.parentElement, host);
+    assert.equal(getEncounterCardSlot(card, "state")?.parentElement, host);
+    renderEncounterCardMetrics(card, {
+        speed: "30 ft.", armorClass: "16", touchArmorClass: "12",
+        flatFootedArmorClass: "14", exposedTouchArmorClass: "10"
+    });
+    // The editor remains inline for fast adjustment; the rest of the
+    // selected state lives in its inspector, even after a new render.
+    assert.equal(card.querySelector(".bi-hp-editor"), hp);
+    assert.equal(host.querySelector(".bi-hp-editor"), null);
+    assert.equal(card.querySelector("[data-stat='exposed-touch-ac'] strong")?.textContent, "10");
+    const replacement = document.createElement("section");
+    mountEncounterCardSlot(card, "quick-stats", replacement);
+    assert.equal(host.querySelectorAll("[data-card-slot='quick-stats']").length, 1);
+    assert.equal(getEncounterCardSlot(card, "quick-stats"), replacement);
+    setEncounterCardDetailHost(card, null);
+    assert.equal(host.childElementCount, 0);
+    assert.equal(replacement.parentElement, card);
+    assert.equal(card.querySelector(".bi-hp-editor"), hp);
+    removeEncounterCardState(card, "health");
+    assert.equal(getEncounterCardSlot(card, "state"), null);
 });

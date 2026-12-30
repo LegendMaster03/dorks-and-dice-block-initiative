@@ -87,6 +87,7 @@ export async function loadReference(ruleId: string, fingerprint: string, selecti
     stats.armorClass = display("ac.normal");
     stats.touchArmorClass = display("ac.touch");
     stats.flatFootedArmorClass = display("ac.flat-footed");
+    stats.exposedTouchArmorClass = display("ac.touch-flat-footed");
     const keys = ["strength","dexterity","constitution","intelligence","wisdom","charisma"];
     for (const [i, key] of Object.keys(stats.abilities).entries()) {
         const a = stats.abilities[key as keyof typeof stats.abilities];
@@ -102,7 +103,6 @@ export async function loadReference(ruleId: string, fingerprint: string, selecti
     stats.referenceNotes = [
         ...(projection.sizeId ? [`Size: ${title(projection.sizeId.replace(/^size\./, ""))}`] : []),
         ...(display("ac.base") === null ? [] : [`Base AC: ${display("ac.base")}`]),
-        ...(display("ac.touch-flat-footed") === null ? [] : [`Exposed Touch AC: ${display("ac.touch-flat-footed")}`]),
         ...["fortitude","reflex","will"].flatMap(save => display("save." + save) === null ? [] : [`${save}: ${display("save." + save)}`]),
         ...(projection.levelAbilities ?? []).map(a => [
             `${title(a.id)}: ${a.lengthFeet}-ft. ${a.shape}${a.widthFeet ? `, ${a.widthFeet} ft. wide` : ""}`,

@@ -4,7 +4,7 @@
  * runner's turn-state lifecycle.
  */
 
-import { renderEncounterCardMetrics } from "./encounter-card-renderer";
+import { getEncounterCardSlot, renderEncounterCardMetrics } from "./encounter-card-renderer";
 import { registerAfterRender } from "./render-lifecycle";
 
 let initialized = false;
@@ -72,7 +72,8 @@ function highlightActiveNavigation(root: HTMLElement): void {
 }
 
 function updateCardMetrics(card: HTMLElement): void {
-    const quickFacts = Array.from(card.querySelectorAll<HTMLElement>(".bi-quick-fact"));
+    const detail = getEncounterCardSlot(card, "quick-stats");
+    const quickFacts = Array.from(detail?.querySelectorAll<HTMLElement>(".bi-quick-fact") ?? []);
     const acFact =
         quickFacts.find(
             fact => /^AC\s/i.test(
@@ -89,6 +90,9 @@ function updateCardMetrics(card: HTMLElement): void {
         quickFacts.find(
             fact => /^Speed\s/i.test(
                 fact.textContent?.trim() ?? ""));
+    const exposedAcFact = quickFacts.find(fact => /^Exposed Touch AC\s/i.test(fact.textContent?.trim() ?? ""));
+    const exposedTouchArmorClass = factValue(exposedAcFact, "Exposed Touch AC");
+    if (exposedAcFact) exposedAcFact.hidden = true;
     const armorClass = factValue(acFact, "AC");
     const touchArmorClass =
         factValue(touchAcFact, "Touch AC");
@@ -100,7 +104,7 @@ function updateCardMetrics(card: HTMLElement): void {
     if (flatFootedAcFact) flatFootedAcFact.hidden = true;
     if (speedFact) speedFact.hidden = true;
 
-    const factRow = card.querySelector<HTMLElement>(":scope > .bi-quick-stats .bi-quick-facts");
+    const factRow = detail?.querySelector<HTMLElement>(".bi-quick-facts");
     if (factRow) {
         factRow.hidden = Array.from(factRow.children)
             .every(child => child instanceof HTMLElement && child.hidden);
@@ -110,7 +114,8 @@ function updateCardMetrics(card: HTMLElement): void {
         speed,
         armorClass,
         touchArmorClass,
-        flatFootedArmorClass
+        flatFootedArmorClass,
+        exposedTouchArmorClass
     });
 }
 

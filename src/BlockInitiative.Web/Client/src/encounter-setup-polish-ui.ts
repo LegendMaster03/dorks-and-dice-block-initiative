@@ -99,7 +99,7 @@ function ensureArmorClassFields(card: HTMLElement): void {
         {
             quickStat: "armor-class",
             role: "setup-armor-class",
-            label: "AC",
+            label: "Standard",
             placeholder: "e.g. 15"
         },
         {
@@ -113,8 +113,27 @@ function ensureArmorClassFields(card: HTMLElement): void {
             role: "setup-flat-footed-armor-class",
             label: "Flat-Footed",
             placeholder: "e.g. 13"
+        },
+        {
+            quickStat: "exposed-touch-armor-class",
+            role: "setup-exposed-touch-armor-class",
+            label: "Exposed Touch",
+            placeholder: "Optional"
         }
     ] as const;
+
+    let profiles = group.querySelector<HTMLDetailsElement>(":scope > .bi-setup-ac-profiles");
+    if (!profiles) {
+        profiles = document.createElement("details");
+        profiles.className = "bi-setup-ac-profiles";
+        const summary = document.createElement("summary");
+        summary.textContent = "Profiles";
+        const fields = document.createElement("div");
+        fields.className = "bi-setup-ac-profile-fields";
+        profiles.append(summary, fields);
+        group.append(profiles);
+    }
+    const profileFields = profiles.querySelector<HTMLElement>(".bi-setup-ac-profile-fields")!;
 
     for (const definition of definitions) {
         const source =
@@ -125,7 +144,7 @@ function ensureArmorClassFields(card: HTMLElement): void {
             source?.closest<HTMLElement>(".bi-field")
             ?? null;
 
-        let field =
+        let field: HTMLElement | null =
             group.querySelector<HTMLElement>(
                 `[data-ac-kind='${definition.quickStat}']`);
         if (!field) {
@@ -140,7 +159,11 @@ function ensureArmorClassFields(card: HTMLElement): void {
             input.dataset.role = definition.role;
             applyNumberLimits(input, TRACKER_LIMITS);
             field.append(label, input);
-            group.append(field);
+        }
+        const destination: HTMLElement = definition.quickStat === "armor-class" ? group : profileFields;
+        if (field.parentElement !== destination) {
+            if (destination === group) group.prepend(field);
+            else destination.append(field);
         }
 
         const input =
@@ -178,7 +201,7 @@ function ensureArmorClassHeaders(root: HTMLElement): void {
 
         const label = document.createElement("span");
         label.dataset.role = "setup-ac-header";
-        label.textContent = "AC / Touch / Flat-Footed";
+        label.textContent = "Armor Class";
 
         const hp = Array.from(header.children)
             .find(child => child.textContent?.trim() === "HP")
@@ -223,30 +246,30 @@ function installStyles(documentRef: Document): void {
     const style = documentRef.createElement("style");
     style.dataset.role = "encounter-setup-polish-ui-style";
     style.textContent = `
-.block-initiative-app .bi-setup-ac-group{display:grid;grid-template-columns:4.25rem 4.25rem 5.5rem;gap:.3rem;align-items:end;min-width:14.6rem}
+.block-initiative-app .bi-setup-ac-group{display:grid;grid-template-columns:repeat(4,minmax(3.5rem,1fr));gap:.3rem;align-items:end;min-width:16.4rem}
 .block-initiative-app .bi-setup-ac-group .bi-setup-ac input{min-width:0}
-.block-initiative-app.bi-dense-tracker .bi-player-roster-header{grid-template-columns:minmax(16rem,36rem) 5rem 13rem 14.6rem auto}
-.block-initiative-app.bi-dense-tracker .bi-enemy-roster-header{grid-template-columns:minmax(16rem,34rem) 5rem 13rem 14.6rem 6rem auto}
-.block-initiative-app.bi-dense-tracker .bi-player-entry{grid-template-columns:minmax(16rem,36rem) 5rem 13rem 14.6rem auto}
-.block-initiative-app.bi-dense-tracker .bi-enemy-entry{grid-template-columns:minmax(16rem,34rem) 5rem 13rem 14.6rem 6rem auto}
+.block-initiative-app.bi-dense-tracker .bi-player-roster-header{grid-template-columns:minmax(12rem,1fr) 4rem 11rem 16.4rem auto}
+.block-initiative-app.bi-dense-tracker .bi-enemy-roster-header{grid-template-columns:minmax(12rem,1fr) 4rem 11rem 16.4rem 6rem auto}
+.block-initiative-app.bi-dense-tracker .bi-player-entry{grid-template-columns:minmax(12rem,1fr) 4rem 11rem 16.4rem auto}
+.block-initiative-app.bi-dense-tracker .bi-enemy-entry{grid-template-columns:minmax(12rem,1fr) 4rem 11rem 16.4rem 6rem auto}
 .block-initiative-app.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:4;grid-row:1}
 .block-initiative-app.bi-dense-tracker .bi-enemy-entry>[data-combat-setup='standard']{grid-column:5;grid-row:1}
 .block-initiative-app.bi-dense-tracker .bi-player-entry>.bi-entry-main>button[data-action='remove']{grid-column:5;grid-row:1}
 .block-initiative-app.bi-dense-tracker .bi-enemy-entry>.bi-entry-main>button[data-action='remove']{grid-column:6;grid-row:1}
-@media(max-width:1020px){
+@media(max-width:1180px){
   .block-initiative-app.bi-dense-tracker .bi-player-entry,
-  .block-initiative-app.bi-dense-tracker .bi-enemy-entry{grid-template-columns:minmax(14rem,1fr) 5rem 13rem 14.6rem auto}
+  .block-initiative-app.bi-dense-tracker .bi-enemy-entry{grid-template-columns:minmax(14rem,1fr) 5rem 13rem 16.4rem auto}
   .block-initiative-app.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:4;grid-row:1}
   .block-initiative-app.bi-dense-tracker .bi-enemy-entry>[data-combat-setup='standard']{grid-column:1/5;grid-row:2}
   .block-initiative-app.bi-dense-tracker .bi-player-entry>.bi-entry-main>button[data-action='remove'],
   .block-initiative-app.bi-dense-tracker .bi-enemy-entry>.bi-entry-main>button[data-action='remove']{grid-column:5;grid-row:1}
 }
-@media(max-width:720px){
+@media(max-width:850px){
   .block-initiative-app.bi-dense-tracker .bi-player-entry,
   .block-initiative-app.bi-dense-tracker .bi-enemy-entry{grid-template-columns:minmax(9rem,1fr) auto}
   .block-initiative-app.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:1/-1;grid-row:3}
   .block-initiative-app.bi-dense-tracker .bi-enemy-entry>[data-combat-setup='standard']{grid-column:1/-1;grid-row:4}
-  .block-initiative-app .bi-setup-ac-group{grid-template-columns:repeat(3,minmax(4rem,1fr));min-width:0;width:100%}
+  .block-initiative-app .bi-setup-ac-group{grid-template-columns:repeat(4,minmax(3rem,1fr));min-width:0;width:100%}
 }
 `;
     documentRef.head.append(style);

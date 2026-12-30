@@ -7,6 +7,7 @@
 import {
     conditionsFor
 } from "../conditions/condition-model";
+import { readProcedure } from "../combat/combatant-procedure-ui.js";
 import { readKaijuRuntimeMetadata } from "../combat/kaiju-combat-state";
 import { readLegendaryActionRuntime } from "../combat/legendary-actions";
 import { captureOutOfCombat } from "../combatant-participation";
@@ -190,6 +191,7 @@ function captureCombatant(card: HTMLElement): SavedCombatant {
             : "standard";
 
     return {
+        procedure: readProcedure(card),
         id: card.dataset.id ?? crypto.randomUUID(),
         name:
             card.querySelector<HTMLInputElement>(
@@ -218,6 +220,7 @@ function captureCombatant(card: HTMLElement): SavedCombatant {
                 card,
                 "setup-flat-footed-armor-class",
                 "flat-footed-armor-class"),
+        exposedTouchArmorClass: captureArmorClass(card, "setup-exposed-touch-armor-class", "exposed-touch-armor-class"),
         blockType,
         controllerId:
             card.querySelector<HTMLSelectElement>(

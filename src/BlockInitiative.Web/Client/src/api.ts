@@ -120,14 +120,16 @@ export type InitiativeTurnStateResult = {
 
 export async function requestInitiativePreview(
     url: string,
-    request: InitiativePreviewRequest
+    request: InitiativePreviewRequest,
+    options: { background?: boolean } = {}
 ): Promise<InitiativePreviewResult> {
-    const effectiveRequest = withRuntimeSettings(request);
+    const effectiveRequest = withRuntimeSettings(request, !options.background);
     const response =
         await postJson<InitiativePreviewResponse>(
             url,
             effectiveRequest,
-            "Initiative preview");
+            "Initiative preview",
+            !options.background);
     return {
         request: effectiveRequest,
         response
@@ -195,7 +197,7 @@ export async function loadInitiativeTurnState(
     return result.response;
 }
 
-function withRuntimeSettings<T extends InitiativePreviewRequest>(request: T): T {
+function withRuntimeSettings<T extends InitiativePreviewRequest>(request: T, allowMutation = true): T {
     const withMode = {
         ...request,
         initiativeMode: getInitiativeMode()
@@ -205,7 +207,7 @@ function withRuntimeSettings<T extends InitiativePreviewRequest>(request: T): T 
 
     const combatantIds = request.combatants.map(combatant => combatant.id);
     if (!sameMembers(runtimeManualOrder, combatantIds)) {
-        runtimeManualOrder = null;
+        if (allowMutation) runtimeManualOrder = null;
         return withMode;
     }
 
@@ -228,7 +230,8 @@ function sameMembers(left: readonly string[], right: readonly string[]): boolean
 async function postJson<T>(
     url: string,
     request: unknown,
-    label: string
+    label: string,
+    reportErrors = true
 ): Promise<T> {
     try {
         const response = await fetch(url, {
@@ -259,7 +262,7 @@ async function postJson<T>(
 
         return await response.json() as T;
     } catch (error) {
-        window.dispatchEvent(
+        if (reportErrors) window.dispatchEvent(
             new CustomEvent(
                 "block-initiative:api-error",
                 { detail: { label, error } }));

@@ -117,6 +117,8 @@ export function normalizeActedRounds(
     return result;
 }
 
+import { normalizeProcedure } from "../integrations/rules-core/combatant-procedures.js";
+
 function normalizeCombatant(
     value: unknown
 ): SavedCombatant | null {
@@ -129,6 +131,7 @@ function normalizeCombatant(
     }
 
     return {
+        ...(item.procedure ? {procedure:normalizeProcedure(item.procedure)} : {}),
         id: item.id,
         name: item.name,
         initiative: stringOrEmpty(item.initiative),
@@ -138,6 +141,7 @@ function normalizeCombatant(
             stringOrEmpty(item.touchArmorClass),
         flatFootedArmorClass:
             stringOrEmpty(item.flatFootedArmorClass),
+        exposedTouchArmorClass: stringOrEmpty(item.exposedTouchArmorClass),
         blockType:
             item.blockType === "kaiju"
                 ? "kaiju"

@@ -21,6 +21,7 @@ export interface MonsterCombatStats {
     armorClass: string | null;
     touchArmorClass: string | null;
     flatFootedArmorClass: string | null;
+    exposedTouchArmorClass?: string | null;
     maxHp: number | null;
     speed: string | null;
     initiativeModifier: number | null;

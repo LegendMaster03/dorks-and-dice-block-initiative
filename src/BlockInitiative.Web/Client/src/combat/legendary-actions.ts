@@ -5,6 +5,7 @@
  */
 
 import {
+    getEncounterCardSlot,
     mountEncounterCardState,
     removeEncounterCardState
 } from "../encounter-card-renderer";
@@ -63,9 +64,7 @@ export function syncLegendaryActionState(
         return;
     }
 
-    let panel = card.querySelector<HTMLElement>(
-        ":scope > [data-card-slot='state'] > [data-card-state='legendary']"
-    );
+    let panel = getEncounterCardSlot(card, "state")?.querySelector<HTMLElement>(":scope > [data-card-state=\'legendary\']") ?? null;
     if (!panel) {
         const state = states.get(combatant.id) ?? {
             notes: "",

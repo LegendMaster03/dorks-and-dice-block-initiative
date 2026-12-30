@@ -13,7 +13,7 @@ import {
 import { hasParticipant, isOutOfCombat, participationChanged, pruneOutOfCombat } from "./combatant-participation";
 import { renderEncounterAttack } from "./encounter-attack-rolls";
 import { defenseRows, mergeMonsterCombatStats } from "./encounter-card-model";
-import { collectEncounterCards, mountEncounterCardSlot, renderEncounterCard } from "./encounter-card-renderer";
+import { collectEncounterCards, getEncounterCardSlot, mountEncounterCardSlot, renderEncounterCard } from "./encounter-card-renderer";
 import { abilityKeys } from "./roster/monster-combat-stats";
 import { loadNativeMonsterCombatStats } from "./integrations/rules-core/monsters";
 import type { AbilityKey, MonsterCombatStats } from "./roster/monster-combat-stats";
@@ -303,6 +303,8 @@ function updateActiveToggle(button: HTMLButtonElement): void {
         : "Highlight the internally active block for DMs who want guided block progression";
 }
 
+import { readProcedure, swarmStrength } from "./combat/combatant-procedure-ui.js";
+
 function enhance(root: HTMLElement): void {
     queueMissingTemplateStats(root);
     enhanceSetup(root);
@@ -331,7 +333,15 @@ function enhance(root: HTMLElement): void {
         const templateId = templateByCombatant.get(combatantId);
         const imported = templateId ? templateStats.get(templateId) ?? null : null;
         const manual = card ? readManualStats(card) : null;
-        const stats = mergeMonsterCombatStats(imported, manual);
+        let stats = mergeMonsterCombatStats(imported, manual);
+        const procedure = readProcedure(card);
+        if (procedure.swarm && stats) {
+            const swarm = procedure.swarm;
+            const strength = swarmStrength(swarm, healthByCombatant.get(combatantId)?.current ?? null);
+            const attack = strength === "full" ? swarm.attack : strength === "bloodied" ? swarm.bloodiedAttack : null;
+            stats = {...stats, speed:swarm.speed, attacks: attack ? [attack] : [], referenceNotes:[
+                "Swarm — " + (strength ?? "HP not configured"), ...stats.referenceNotes ?? []]};
+        }
         paintQuickStats(row, combatant, stats, healthByCombatant.get(combatantId) ?? null);
     }
 }
@@ -344,7 +354,7 @@ function enhanceSetup(root: HTMLElement): void {
         const imported = templateId ? templateStats.get(templateId) ?? null : null;
         if (!templateId || !imported) continue;
         applyImportedPlaceholders(panel, imported);
-        if (!templateId.includes("?level=")) syncTemplateHealth(card, templateId, imported.maxHp);
+        if (!templateId.includes("?level=") && readProcedure(card).type!=="swarm") syncTemplateHealth(card, templateId, imported.maxHp);
     }
 }
 
@@ -369,9 +379,10 @@ function ensureManualStatsSetup(card: HTMLElement): HTMLElement {
     const basics = document.createElement("div");
     basics.className = "bi-quick-stats-entry-grid";
     basics.append(
-        numberEntryField("AC", "armor-class", "e.g. 15"),
+        numberEntryField("Standard AC", "armor-class", "e.g. 15"),
         numberEntryField("Touch AC", "touch-armor-class", "e.g. 12"),
         numberEntryField("Flat-Footed AC", "flat-footed-armor-class", "e.g. 13"),
+        numberEntryField("Exposed Touch AC", "exposed-touch-armor-class", "Optional"),
         textEntryField("Speed", "speed", "e.g. 30 ft., fly 60 ft.")
     );
 
@@ -471,6 +482,7 @@ function applyImportedPlaceholders(panel: HTMLElement, stats: MonsterCombatStats
         panel,
         "flat-footed-armor-class",
         stats.flatFootedArmorClass);
+    setPlaceholder(panel, "exposed-touch-armor-class", stats.exposedTouchArmorClass ?? null);
     setPlaceholder(panel, "speed", stats.speed);
     setPlaceholder(panel, "vulnerabilities", stats.vulnerabilities);
     setPlaceholder(panel, "resistances", stats.resistances);
@@ -536,9 +548,11 @@ function readManualStats(card: HTMLElement): MonsterCombatStats | null {
             readSetupArmorClass(card, "setup-touch-armor-class");
         const flatFootedArmorClass =
             readSetupArmorClass(card, "setup-flat-footed-armor-class");
+        const exposedTouchArmorClass = readSetupArmorClass(card, "setup-exposed-touch-armor-class");
         if (!armorClass
             && !touchArmorClass
-            && !flatFootedArmorClass) {
+            && !flatFootedArmorClass
+            && !exposedTouchArmorClass) {
             return null;
         }
 
@@ -555,6 +569,7 @@ function readManualStats(card: HTMLElement): MonsterCombatStats | null {
             armorClass,
             touchArmorClass,
             flatFootedArmorClass,
+            exposedTouchArmorClass,
             maxHp: null,
             speed: null,
             initiativeModifier: null,
@@ -587,6 +602,7 @@ function readManualStats(card: HTMLElement): MonsterCombatStats | null {
             readInputText(panel, "touch-armor-class"),
         flatFootedArmorClass:
             readInputText(panel, "flat-footed-armor-class"),
+        exposedTouchArmorClass: readInputText(panel, "exposed-touch-armor-class"),
         maxHp: null,
         speed: readInputText(panel, "speed"),
         initiativeModifier: null,
@@ -602,6 +618,7 @@ function readManualStats(card: HTMLElement): MonsterCombatStats | null {
         stats.armorClass,
         stats.touchArmorClass,
         stats.flatFootedArmorClass,
+        stats.exposedTouchArmorClass,
         stats.speed,
         stats.vulnerabilities,
         stats.resistances,
@@ -681,7 +698,7 @@ function paintQuickStats(
     stats: MonsterCombatStats | null,
     health: HealthSnapshot | null
 ): void {
-    const existing = row.querySelector<HTMLElement>(":scope > .bi-quick-stats");
+    const existing = getEncounterCardSlot(row, "quick-stats");
     const initiative = combatant?.initiativeModifier ?? stats?.initiativeModifier ?? null;
     if (!stats && initiative === null) {
         existing?.remove();
@@ -708,6 +725,7 @@ function paintQuickStats(
         facts,
         "Flat-Footed AC",
         stats?.flatFootedArmorClass ?? null);
+    appendFact(facts, "Exposed Touch AC", stats?.exposedTouchArmorClass ?? null);
     appendFact(facts, "Speed", stats?.speed ?? null);
     appendFact(facts, "Init", initiative === null ? null : signed(initiative));
     if (facts.childElementCount) panel.append(facts);

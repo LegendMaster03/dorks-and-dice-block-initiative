@@ -1,3 +1,4 @@
+import { readProcedure } from "../combat/combatant-procedure-ui.js";
 /**
  * Owns monster search, template selection, and roster-card population.
  * The service requests canonical monster data from Rules Core and delegates
@@ -302,6 +303,7 @@ export class MonsterRosterService {
         hint.textContent = "In setup, updates default HP and initiative modifier. Keeps damage, custom values, and initiative rolls.";
         button.onclick = async () => {
             if (!level.reportValidity() || !this.searchEnabled) return;
+            if (readProcedure(card).type !== "standard") { hint.textContent="Switch to Standard before changing the creature level or preset, then apply its new procedure."; return; }
             button.disabled = true;
             try {
                 const currentId = card.dataset.templateId;

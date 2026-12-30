@@ -21,6 +21,7 @@ import type { ToolHostContext } from "./host";
 import { RosterController } from "./roster/roster-controller";
 import { consumeHexCrawlHandoffUrl, parseHexCrawlHandoff } from "./integrations/hex-crawl-handoff";
 import type { HexCrawlEncounterHandoff } from "./integrations/hex-crawl-handoff";
+import { SetupOrderPreview } from "./workspace/setup-order-preview";
 import { readAutomaticEncounter } from "./persistence/encounter-storage";
 
 const root = document.getElementById("tool-root");
@@ -50,6 +51,7 @@ let rosterRevision = 0;
 let previewRequestSequence = 0;
 
 let roster!: RosterController;
+const setupPreview = new SetupOrderPreview(query<HTMLElement>("[data-role='setup-order-preview']"));
 
 const runner = new EncounterRunnerController({
     results,
@@ -260,6 +262,23 @@ function updateReady(): void {
         String(connected);
     appRoot.dataset.initiativeRosterReady =
         String(!previewButton.disabled);
+
+    // The summary is informational only; the existing reviewed Start/Resume
+    // path below still owns state and tie adjudication.
+    if (!setup.hidden && previewUrl && !busy && !previewButton.disabled) {
+        try {
+            setupPreview.refresh(previewUrl, {
+                combatants: roster.collect(),
+                manualOrderOverride: null,
+                tacticalGroupMode: roster.currentGroupMode()
+            });
+        } catch {
+            setupPreview.refresh(null, null);
+        }
+    } else {
+        setupPreview.refresh(null, null);
+    }
+
 
     window.dispatchEvent(
         new CustomEvent(

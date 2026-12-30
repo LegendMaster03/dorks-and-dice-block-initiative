@@ -506,11 +506,14 @@ function clickForNewCard(
         ?? null;
 }
 
+import { writeProcedure } from "../combat/combatant-procedure-ui.js";
+
 function applyCombatantBase(
     card: HTMLElement,
     saved: SavedCombatant
 ): void {
     card.dataset.id = saved.id;
+    if (saved.procedure) writeProcedure(card, saved.procedure, false);
     setDataset(
         card,
         "campaignCharacterId",
@@ -690,6 +693,7 @@ function restoreArmorClasses(
         combatant.flatFootedArmorClass ?? "",
         "setup-flat-footed-armor-class",
         "flat-footed-armor-class");
+    restoreArmorClass(card, combatant.exposedTouchArmorClass ?? "", "setup-exposed-touch-armor-class", "exposed-touch-armor-class");
 }
 
 function restoreArmorClass(

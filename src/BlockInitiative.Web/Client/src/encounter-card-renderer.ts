@@ -31,18 +31,50 @@ const slotOrder: readonly EncounterCardSlot[] = [
 
 const slotOrderByName = new Map(slotOrder.map((slot, index) => [slot, index]));
 
+/** The inspector presents the selected card's own stateful detail nodes. The
+ * compact row still owns identity, initiative, health metrics and actions.
+ * Never clone a control: feature modules access slots through this boundary. */
+const detailHosts = new WeakMap<HTMLElement, HTMLElement>();
+
+function isDetailSlot(slot: EncounterCardSlot): boolean {
+    return slot === "quick-stats" || slot === "state";
+}
+
+export function getEncounterCardSlot(
+    card: HTMLElement,
+    slot: EncounterCardSlot
+): HTMLElement | null {
+    const selector = `:scope > [data-card-slot='${slot}']`;
+    return card.querySelector<HTMLElement>(selector)
+        ?? (isDetailSlot(slot) ? detailHosts.get(card)?.querySelector<HTMLElement>(selector) : null)
+        ?? null;
+}
+
+export function setEncounterCardDetailHost(card: HTMLElement, host: HTMLElement | null): void {
+    const previous = detailHosts.get(card) ?? null;
+    if (previous === host) return;
+    const slots = (["quick-stats", "state"] as const)
+        .map(slot => getEncounterCardSlot(card, slot));
+    if (host) detailHosts.set(card, host);
+    else detailHosts.delete(card);
+    const target = host ?? card;
+    for (const element of slots) {
+        if (element && element.parentElement !== target) target.append(element);
+    }
+    orderEncounterCardSlots(target);
+}
+
 export function mountEncounterCardSlot(
     card: HTMLElement,
     slot: EncounterCardSlot,
     element: HTMLElement
 ): void {
-    for (const existing of directCardSlots(card)) {
-        if (existing !== element && existing.dataset.cardSlot === slot) existing.remove();
-    }
-
+    const existing = getEncounterCardSlot(card, slot);
+    if (existing && existing !== element) existing.remove();
+    const target = (isDetailSlot(slot) ? detailHosts.get(card) : null) ?? card;
     element.dataset.cardSlot = slot;
-    if (element.parentElement !== card) card.append(element);
-    orderEncounterCardSlots(card);
+    if (element.parentElement !== target) target.append(element);
+    orderEncounterCardSlots(target);
 }
 
 export function orderEncounterCardSlots(card: HTMLElement): void {
@@ -121,7 +153,7 @@ export function mountEncounterCardState(
     key: string,
     element: HTMLElement
 ): void {
-    let slot = card.querySelector<HTMLElement>(":scope > [data-card-slot='state']");
+    let slot = getEncounterCardSlot(card, "state");
     if (!slot) {
         slot = document.createElement("section");
         slot.className = "bi-integrated-state";
@@ -138,7 +170,7 @@ export function mountEncounterCardState(
 }
 
 export function removeEncounterCardState(card: HTMLElement, key: string): void {
-    const slot = card.querySelector<HTMLElement>(":scope > [data-card-slot='state']");
+    const slot = getEncounterCardSlot(card, "state");
     slot?.querySelector<HTMLElement>(`:scope > [data-card-state='${cssEscape(key)}']`)?.remove();
     if (slot && slot.childElementCount === 0) slot.remove();
 }
@@ -154,15 +186,16 @@ export type EncounterCardMetrics = {
     armorClass: string | null;
     touchArmorClass: string | null;
     flatFootedArmorClass: string | null;
+    exposedTouchArmorClass?: string | null;
 };
 
 export function renderEncounterCardMetrics(
     card: HTMLElement,
     metrics: EncounterCardMetrics
 ): void {
-    const healthRow = card.querySelector<HTMLElement>(
-        ":scope > [data-card-slot='state'] > [data-card-state='health']"
-    );
+    const healthRow = getEncounterCardSlot(card, "state")?.querySelector<HTMLElement>(
+        ":scope > [data-card-state='health']"
+    ) ?? null;
     const metricLine = card.querySelector<HTMLElement>(
         ":scope > [data-card-slot='metrics']"
     );
@@ -172,6 +205,7 @@ export function renderEncounterCardMetrics(
         && !metrics.armorClass
         && !metrics.touchArmorClass
         && !metrics.flatFootedArmorClass
+        && !metrics.exposedTouchArmorClass
         && !healthEditor) {
         metricLine?.remove();
         if (healthRow) healthRow.hidden = false;
@@ -180,6 +214,11 @@ export function renderEncounterCardMetrics(
 
     const layout = ensureMetricLine(metricLine);
     renderSpeed(layout.speedArea, metrics.speed);
+    renderArmorClass(
+        layout.metricArea,
+        "exposed-touch-ac",
+        "Exposed Touch",
+        metrics.exposedTouchArmorClass ?? null);
     renderArmorClass(
         layout.metricArea,
         "flat-footed-ac",
@@ -193,7 +232,7 @@ export function renderEncounterCardMetrics(
     renderArmorClass(
         layout.metricArea,
         "ac",
-        "AC",
+        "Standard",
         metrics.armorClass);
     renderHealth(layout.metricArea, healthRow, healthEditor);
 

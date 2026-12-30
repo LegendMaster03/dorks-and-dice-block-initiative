@@ -54,6 +54,7 @@ test("encounter snapshot captures progression, health, conditions, campaign cont
     assert.match(restore, /combatant\.armorClass \?\? ""/);
     assert.match(restore, /combatant\.touchArmorClass \?\? ""/);
     assert.match(restore, /combatant\.flatFootedArmorClass \?\? ""/);
+    assert.match(restore, /combatant\.exposedTouchArmorClass \?\? ""/);
     assert.match(restore, /setup-touch-armor-class/);
     assert.match(restore, /setup-flat-footed-armor-class/);
     assert.match(restore, /data-role='campaign-select'/);

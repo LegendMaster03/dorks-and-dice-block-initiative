@@ -135,12 +135,31 @@ function ensureModeControl(root: HTMLElement): void {
         select.dataset.role = "initiative-mode";
         select.add(new Option("Block Initiative", "block"));
         select.add(new Option("Standard Initiative", "standard"));
+        // Keep the established form field and its change event for restoration,
+        // readiness, and preview invalidation. The cards are its visible UI.
+        select.hidden = label.hidden = true;
         field.append(label, select);
+
+        const choices = document.createElement("div");
+        choices.className = "bi-mode-choices";
+        choices.setAttribute("role", "group");
+        choices.setAttribute("aria-label", "Initiative mode");
+        choices.append(
+            modeChoice("standard", "Standard Initiative",
+                "Each combatant takes an individual turn, in initiative order.",
+                "Four combatants · Four turns", select),
+            modeChoice("block", "Block Initiative",
+                "Consecutive combatants on the same side share a turn block. Players in a block may act in any order.",
+                "Four combatants · Two blocks", select)
+        );
+
 
         const help = document.createElement("div");
         help.className = "bi-muted";
         help.dataset.role = "initiative-mode-help";
-        panel.append(field, help);
+        const title = document.createElement("strong");
+        title.textContent = "Choose how turns work";
+        panel.append(title, choices, field, help);
 
         const intro = setup.firstElementChild;
         if (intro?.nextSibling) setup.insertBefore(panel, intro.nextSibling);
@@ -149,13 +168,58 @@ function ensureModeControl(root: HTMLElement): void {
 
     const select = panel.querySelector<HTMLSelectElement>("[data-role='initiative-mode']");
     if (select && select.value !== initiativeMode) select.value = initiativeMode;
+    for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-mode-choice]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.modeChoice === initiativeMode));
+        button.disabled = Boolean(select?.disabled);
+    }
 
     const help = panel.querySelector<HTMLElement>("[data-role='initiative-mode-help']");
     if (help) {
         help.textContent = initiativeMode === "standard"
-            ? "Each combatant takes an individual turn in descending initiative order. Block merging and within-block reordering are disabled."
-            : "Adjacent combatants on the same side share a turn block, including the existing round-boundary merge rule.";
+            ? "Tactical groups may share an initiative roll, but each combatant still gets an individual turn."
+            : "Turn blocks are formed automatically from the initiative order and sides. A round-boundary merge is shown when applicable.";
     }
+}
+
+function modeChoice(
+    mode: InitiativeMode,
+    title: string,
+    description: string,
+    count: string,
+    select: HTMLSelectElement
+): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "bi-mode-choice";
+    button.dataset.modeChoice = mode;
+    const illustration = document.createElement("span");
+    illustration.className = "bi-mode-illustration";
+    illustration.setAttribute("aria-hidden", "true");
+    for (const [index, members] of [["A", "B"], ["C", "D"]].entries()) {
+        const group = document.createElement("span");
+        group.className = `bi-mode-example-side ${index === 0 ? "party" : "adversaries"}`;
+        if (mode === "block") group.classList.add("shared-turn");
+        for (const member of members) {
+            const tile = document.createElement("span");
+            tile.textContent = member;
+            group.append(tile);
+        }
+        illustration.append(group);
+    }
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const copy = document.createElement("span");
+    copy.className = "bi-muted";
+    copy.textContent = description;
+    const summary = document.createElement("small");
+    summary.textContent = count;
+    button.append(illustration, heading, copy, summary);
+    button.onclick = () => {
+        if (select.value === mode || select.disabled) return;
+        select.value = mode;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    return button;
 }
 
 function updateSetupCopy(root: HTMLElement): void {
