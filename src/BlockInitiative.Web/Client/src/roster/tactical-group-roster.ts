@@ -260,7 +260,7 @@ export class TacticalGroupRosterService {
         this.updateGroupSummary(group);
         this.callbacks.changed();
 
-        if (focus) nameInput.focus();
+        if (focus && !this.shell.closest("[data-restoring-roster=true]")) nameInput.focus();
         return group;
     }
 
