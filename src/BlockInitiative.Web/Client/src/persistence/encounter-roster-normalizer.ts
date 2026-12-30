@@ -151,6 +151,7 @@ function normalizeCombatant(
             item.blockType === "kaiju"
                 ? "kaiju"
                 : "standard",
+        combatSideOverride:stringOrEmpty(item.combatSideOverride).slice(0,120),
         controllerId:
             stringOrEmpty(item.controllerId),
         rulesReference:
@@ -238,6 +239,7 @@ function normalizeCondition(
         browserLink,
         rulesetId: nullableString(item.rulesetId),
         ruleId: nullableString(item.ruleId),
+        ...(item.referenceCategory==="spell"?{referenceCategory:"spell" as const}:{}),
         browserHref:
             nullableString(
                 item.browserHref)

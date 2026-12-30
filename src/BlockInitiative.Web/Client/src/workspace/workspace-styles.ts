@@ -104,7 +104,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-side-head:has([data-action="add-kaiju"]) strong{color:var(--bi-adversaries)}
 
 /* One shared set of tracks aligns the headings and every roster row, including
- * players (whose HP column remains intentionally empty). */
+ * players (whose encounter-local HP is optional). */
 .block-initiative-app.bi-workspace .bi-side-body .bi-roster-entry{min-width:0}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-group-body{padding-inline:0!important}
 .block-initiative-app.bi-workspace .bi-setup-ac-group{display:grid;position:relative;grid-template-columns:minmax(0,1fr) auto;gap:.35rem;min-width:0;width:100%;align-items:end}
@@ -126,7 +126,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-roll-line .btn{padding:.25rem .4rem;font-size:.75rem;white-space:nowrap}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-roll-audit{display:none}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:4;grid-row:1;min-width:0}
-.block-initiative-app.bi-workspace.bi-dense-tracker .bi-enemy-entry>[data-combat-setup='standard']{grid-column:5;grid-row:1;min-width:0;width:100%;align-self:center}
+.block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry>[data-combat-setup='standard']{grid-column:5;grid-row:1;min-width:0;width:100%;align-self:center}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-hp-editor{width:100%;min-width:0}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-hp-summary{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry [data-role="name-field"] input,
@@ -153,6 +153,17 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-encounter-workspace>:first-child.bi-row{display:contents}
 .block-initiative-app.bi-workspace .bi-workspace-title{grid-area:title;align-self:stretch;padding:.75rem .9rem;border:1px solid var(--bi-line);border-radius:.65rem;background:var(--bi-panel);position:sticky;top:var(--bi-sticky-top);z-index:15;min-width:0;display:grid;gap:.12rem}
 .block-initiative-app.bi-workspace .bi-workspace-title>strong{font-size:.78rem;color:var(--bi-accent);text-transform:uppercase;letter-spacing:.07em}
+.block-initiative-app.bi-workspace .bi-combat-follow-ups{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35rem;align-items:start;font-size:.76rem;margin-top:.3rem}
+.block-initiative-app.bi-workspace .bi-combat-follow-ups[hidden],.block-initiative-app.bi-workspace .bi-combat-follow-ups [hidden]{display:none!important}
+.block-initiative-app.bi-workspace .bi-combat-follow-ups details{min-width:0;margin:0}
+.block-initiative-app.bi-workspace .bi-combat-follow-ups [data-role="follow-up-list"],.block-initiative-app.bi-workspace .bi-follow-up-row{display:grid;gap:.3rem;min-width:0;overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace [data-role="follow-up-list"]{max-height:13rem;overflow-y:auto}
+.block-initiative-app.bi-workspace .bi-follow-up-row{grid-template-columns:minmax(0,1fr) auto auto;border:1px solid var(--bi-line);border-radius:.35rem;padding:.35rem;margin:.25rem 0}
+.block-initiative-app.bi-workspace .bi-follow-up-row strong,.block-initiative-app.bi-workspace .bi-follow-up-row small{grid-column:1/-1}
+.block-initiative-app.bi-workspace .bi-follow-up-row[data-due="true"]{border-color:var(--bi-accent);background:var(--bi-accent-soft)}
+.block-initiative-app.bi-workspace [data-role="follow-up-due"]{grid-column:1/-1;color:var(--bi-accent);font-weight:700;overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace [data-role="follow-up-form"]{display:grid;gap:.35rem;margin:.35rem 0;min-width:0}
+.block-initiative-app.bi-workspace [data-role="follow-up-form"] input,.block-initiative-app.bi-workspace [data-role="follow-up-form"] select{min-width:0;width:100%}
 .block-initiative-app.bi-workspace .bi-workspace-title h3{font-size:1.13rem;font-weight:750;letter-spacing:-.02em}
 .block-initiative-app.bi-workspace .bi-workspace-turn-summary{font-size:.79rem}
 .block-initiative-app.bi-workspace .bi-encounter-workspace>.bi-actions.bi-primary{grid-area:advance;justify-content:flex-end;flex-wrap:wrap;align-self:stretch;align-items:center;margin:0;padding:.65rem;border:1px solid var(--bi-line);border-radius:.65rem;background:var(--bi-panel);position:sticky;top:var(--bi-sticky-top);z-index:15}
@@ -365,7 +376,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry [data-role="initiative-wrap"]>input{grid-column:1;grid-row:2}
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-roll-line{grid-column:2;grid-row:2;max-width:100%}
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:1/3;grid-row:3;max-width:14rem;align-self:end}
-  .block-initiative-app.bi-workspace.bi-dense-tracker .bi-enemy-entry>[data-combat-setup='standard']{grid-column:3;grid-row:3;align-self:end;min-width:0;width:100%;max-width:8rem}
+  .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry>[data-combat-setup='standard']{grid-column:3;grid-row:3;align-self:end;min-width:0;width:100%;max-width:8rem}
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-header{display:none}
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry [data-role='initiative-wrap']>label,
   .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-initiative-modifier label,
@@ -381,7 +392,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 }
 @media(max-width:360px){
  .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry .bi-setup-ac-group{grid-column:1/-1;max-width:12rem}
- .block-initiative-app.bi-workspace.bi-dense-tracker .bi-enemy-entry>[data-combat-setup="standard"]{grid-column:1/-1;grid-row:4;justify-self:end;max-width:8rem}
+ .block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry>[data-combat-setup="standard"]{grid-column:1/-1;grid-row:4;justify-self:end;max-width:8rem}
 }
 @media(max-width:850px){
   .block-initiative-app.bi-workspace .bi-encounter-workspace.bi-inspector-expanded{grid-template-areas:"title" "advance" "notice" "nav" "controls" "hint" "blocks" "inspector"}

@@ -444,7 +444,7 @@ export class RosterController {
         card.dataset.custom = String(custom);
         card.dataset.autoName = "false";
         card.innerHTML =
-            `<div class="bi-entry-main ${custom ? "custom" : ""}"><div class="bi-field" data-role="name-field"><label>Name</label><input data-field="name" autocomplete="off" placeholder="${blockType === "kaiju" ? "Kaiju name" : groupId === "players" ? "Player name" : "Start typing a monster name"}"><div class="bi-autocomplete" data-role="monster-results" hidden></div></div>${custom ? '<div class="bi-field"><label>Side</label><input data-field="custom-side" placeholder="e.g. neutral guards"></div>' : ""}<div class="bi-field" data-role="initiative-wrap"><label>Initiative</label><input data-field="initiative" type="number" step="any" placeholder="e.g. 17"></div><button class="btn btn-sm btn-outline-danger" data-action="remove">Remove</button></div><div class="bi-badges mt-2" data-role="badges"></div><div class="bi-monster-meta" data-role="monster-meta" hidden></div><div class="bi-roster-reference"><small class="bi-muted" data-role="selected-statblock-source" hidden></small><div class="bi-scaled-statblock" data-role="scaled-statblock" hidden></div></div><div class="bi-template-actions" data-role="template-actions" hidden><button class="btn btn-sm btn-outline-secondary" data-action="clone-monster"></button></div><details><summary>Advanced options</summary><div class="bi-advanced"><div class="bi-field" data-role="legacy-block-type" hidden><label hidden>Legacy block type</label><select data-field="block-type" hidden><option value="standard">Standard block</option><option value="kaiju">Legacy Kaiju block</option></select></div><div class="bi-field"><label>Acts with controller</label><select data-field="controller"><option value="">No controller</option></select></div><div class="bi-field"><label>Initiative modifier</label><input data-field="modifier" type="number" step="any" placeholder="Optional"></div><div class="bi-field"><label>Rules Core reference</label><input data-field="rules-reference" readonly placeholder="Manual entry"></div></div></details>`;
+            `<div class="bi-entry-main ${custom ? "custom" : ""}"><div class="bi-field" data-role="name-field"><label>Name</label><input data-field="name" autocomplete="off" placeholder="${blockType === "kaiju" ? "Kaiju name" : groupId === "players" ? "Player name" : "Start typing a monster name"}"><div class="bi-autocomplete" data-role="monster-results" hidden></div></div>${custom ? '<div class="bi-field"><label>Side</label><input data-field="custom-side" placeholder="e.g. neutral guards"></div>' : ""}<div class="bi-field" data-role="initiative-wrap"><label>Initiative</label><input data-field="initiative" type="number" step="any" placeholder="e.g. 17"></div><button class="btn btn-sm btn-outline-danger" data-action="remove">Remove</button></div><div class="bi-badges mt-2" data-role="badges"></div><div class="bi-monster-meta" data-role="monster-meta" hidden></div><div class="bi-roster-reference"><small class="bi-muted" data-role="selected-statblock-source" hidden></small><div class="bi-scaled-statblock" data-role="scaled-statblock" hidden></div></div><div class="bi-template-actions" data-role="template-actions" hidden><button class="btn btn-sm btn-outline-secondary" data-action="clone-monster"></button></div><details><summary>Advanced options</summary><div class="bi-advanced"><div class="bi-field" data-role="legacy-block-type" hidden><label hidden>Legacy block type</label><select data-field="block-type" hidden><option value="standard">Standard block</option><option value="kaiju">Legacy Kaiju block</option></select></div><div class="bi-field"><label>Combat side override</label><input data-field="combat-side" placeholder="Roster side"></div><div class="bi-field"><label>Acts with controller</label><select data-field="controller"><option value="">No controller</option></select></div><div class="bi-field"><label>Initiative modifier</label><input data-field="modifier" type="number" step="any" placeholder="Optional"></div><div class="bi-field"><label>Rules Core reference</label><input data-field="rules-reference" readonly placeholder="Manual entry"></div></div></details>`;
 
         applyNumberLimits(
             this.field<HTMLInputElement>(card, "initiative"),
@@ -543,12 +543,20 @@ export class RosterController {
                     ".bi-entry[data-id]"));
     }
 
-    private alliance(card: HTMLElement): string {
+    private rosterAlliance(card: HTMLElement): string {
         return card.dataset.custom === "true"
             ? this.field<HTMLInputElement>(
                 card,
                 "custom-side").value.trim()
             : card.dataset.alliance ?? "";
+    }
+
+    private alliance(card: HTMLElement): string {
+        const override=card.querySelector<HTMLInputElement>("[data-field='combat-side']")?.value.trim();
+        if(!override)return this.rosterAlliance(card);
+        if(override.toLowerCase()==="players")return "players";
+        if(override.toLowerCase()==="enemies")return "enemies";
+        return override.slice(0,120);
     }
 
     private type(card: HTMLElement):
@@ -564,6 +572,7 @@ export class RosterController {
         card: HTMLElement
     ): string | null {
         if (this.alliance(card) === "players"
+            || this.alliance(card) !== this.rosterAlliance(card)
             || this.type(card) !== "standard"
             || this.currentGroupMode() === "individual") {
             return null;

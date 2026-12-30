@@ -1,3 +1,5 @@
+import { renderCombatFollowUps } from "../combat/combat-follow-up-ui.js";
+import { pruneFollowUps } from "../combat/combat-follow-ups.js";
 import { conditionsFor } from "../conditions/condition-model.js";
 import { renderConditionReference } from "../conditions/condition-editor.js";
 /**
@@ -184,6 +186,9 @@ export function initializeEncounterWorkspace(): void {
         renderInspectorSummary(inspector, selected, selectedId ? byId.get(selectedId)?.name ?? null : null);
         inspector.hidden = !selected;
         const hiddenStats = root.classList.contains("bi-stats-hidden");
+        if(title)renderCombatFollowUps(title,preview.response.orderedCombatants.map(actor=>({
+            id:actor.id,name:actor.name,order:current.blocks.findIndex(block=>block.memberOrder.includes(actor.id))
+        })),current.round,activeIndex,selectedId,hiddenStats);
         // Hide stats is the existing player-facing view, not just a compact
         // layout. Do not expose the selected combatant's DM-only controls.
         for (const button of runner.querySelectorAll<HTMLButtonElement>(".bi-card-condition-summary button")) {
@@ -229,6 +234,7 @@ export function initializeEncounterWorkspace(): void {
 
     window.addEventListener("block-initiative:preview", event => {
         preview = (event as CustomEvent<Preview>).detail;
+        if(preview)pruneFollowUps(new Set(preview.response.orderedCombatants.map(actor=>actor.id)));
     });
     window.addEventListener("block-initiative:state", event => {
         const next = (event as CustomEvent<State>).detail;

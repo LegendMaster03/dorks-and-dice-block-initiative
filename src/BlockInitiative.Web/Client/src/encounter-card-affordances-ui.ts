@@ -4,7 +4,7 @@
  * events; stateful combat data is owned by the corresponding feature modules.
  */
 
-import { isOutOfCombat, participationChanged, setOutOfCombat } from "./combatant-participation";
+import { isOutOfCombat, participationChanged, setOutOfCombat, joinNextRound, scheduledArrival } from "./combatant-participation";
 import { isEncounterRunnerMutationLocked } from "./application/runner-session-events";
 import { getEncounterCardSlot, mountEncounterCardSlot } from "./encounter-card-renderer";
 import { ensureRunnerConditionEditor } from "./conditions/condition-tracking-ui";
@@ -117,7 +117,18 @@ function ensureContextMenu(root: HTMLElement, card: HTMLElement, combatantId: st
             window.dispatchEvent(new Event(participationChanged));
             window.dispatchEvent(new Event("block-initiative:combat-state-change"));
         };
-        menu.append(action, heading, note);
+        const arrival = document.createElement("button");
+        arrival.type="button"; arrival.className="btn btn-sm btn-outline-secondary bi-arrival-action";
+        arrival.textContent="Join next round";
+        arrival.onclick=()=>{
+            if(isEncounterRunnerMutationLocked())return;
+            joinNextRound(combatantId);
+            closeAllCardMenus(card.ownerDocument);
+            trigger.focus();
+            window.dispatchEvent(new Event(participationChanged));
+            window.dispatchEvent(new Event("block-initiative:combat-state-change"));
+        };
+        menu.append(action, arrival, heading, note);
 
         trigger.onclick = event => {
             event.stopPropagation();
@@ -150,18 +161,21 @@ function ensureContextMenu(root: HTMLElement, card: HTMLElement, combatantId: st
 function paintParticipation(card: HTMLElement, id: string): void {
     const out = isOutOfCombat(id);
     const action = card.querySelector<HTMLButtonElement>(".bi-participation-action");
-    if (action) action.textContent = out ? "Return to combat" : "Mark out of combat";
+    const scheduled=scheduledArrival(id);
+    if (action) action.textContent = scheduled ? "Join now" : out ? "Return to combat" : "Mark out of combat";
+    const arrival=card.querySelector<HTMLButtonElement>(".bi-arrival-action");
+    if(arrival)arrival.hidden=scheduled!==null;
     card.classList.toggle("bi-out-of-combat", out);
     const identity = card.querySelector<HTMLElement>("[data-card-slot='identity']");
     if (!identity) return;
     const existing = identity.querySelector(".bi-participation-marker");
     if (!out) {
         existing?.remove();
-    } else if (!existing) {
-        const badge = document.createElement("span");
-        badge.className = "bi-participation-marker";
-        badge.textContent = "Out of combat";
-        identity.append(badge);
+    } else {
+        const badge=existing??document.createElement("span");
+        badge.className="bi-participation-marker";
+        badge.textContent=scheduled?"Joins round "+scheduled:"Out of combat";
+        if(!existing)identity.append(badge);
     }
 }
 

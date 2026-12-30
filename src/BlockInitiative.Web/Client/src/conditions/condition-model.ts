@@ -18,6 +18,7 @@ export type TrackedCondition = {
     origin: ConditionOrigin;
     rulesetId?: string | null;
     ruleId?: string | null;
+    referenceCategory?: "condition" | "spell";
 };
 
 const trackedConditions = new Map<string, TrackedCondition[]>();

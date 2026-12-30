@@ -1,3 +1,5 @@
+import { loadInlineReference } from "../integrations/rules-core/reference-detail.js";
+import { createRollResult, referenceRollButton } from "../combat/reference-display.js";
 /**
  * Renders condition editing and Rules Core condition lookup. Selected
  * conditions retain rule provenance and notes in the condition model;
@@ -11,7 +13,7 @@ import {
     POSITIVE_TRACKER_LIMITS
 } from "../numeric-input-limits";
 import { parseTemplateIdentity } from "../integrations/rules-core/statblock-reference.js";
-import { isStatblockSourceId, nativeRulesetId, statblockSources, toHostedToolHref } from "../integrations/rules-core/client";
+import { isStatblockSourceId, nativeRulesetId, statblockSources, toHostedToolHref, searchRulesCoreEntity } from "../integrations/rules-core/client";
 import type { ConditionSearchMatch } from "../integrations/rules-core/conditions";
 import {
     addCondition,
@@ -95,9 +97,25 @@ export function renderConditionReference(condition:TrackedCondition):HTMLElement
         }
         body.textContent="Loading condition reference…";
         try{
-            const lines=await loadConditionReference(condition.rulesetId,condition.ruleId);
-            body.replaceChildren(...lines.map(line=>{const p=document.createElement("p");p.textContent=line;return p;}));
-            if(!lines.length)body.textContent="No authored description available from this source.";
+            if(condition.referenceCategory==="spell"){
+                const lines=await loadInlineReference({name:condition.name,ruleId:condition.ruleId,
+                    rulesetId:condition.rulesetId,category:"spell"});
+                body.replaceChildren(...lines.map(line=>{
+                    const p=document.createElement("p");p.textContent=line.text;
+                    if(line.rolls.length){
+                        const result=createRollResult(document);
+                        const root=details.closest<HTMLElement>("[data-role='combatant-inspector']")??details;
+                        for(const roll of line.rolls)p.append(referenceRollButton(document,condition.name,roll,result,root));
+                        p.append(result);
+                    }
+                    return p;
+                }));
+                if(!lines.length)body.textContent="No authored spell description available from this source.";
+            }else{
+                const lines=await loadConditionReference(condition.rulesetId,condition.ruleId);
+                body.replaceChildren(...lines.map(line=>{const p=document.createElement("p");p.textContent=line;return p;}));
+                if(!lines.length)body.textContent="No authored description available from this source.";
+            }
             loaded=true;
         }catch(error){body.textContent=error instanceof Error?error.message:"Condition reference is unavailable.";}
     });
@@ -230,10 +248,10 @@ function buildConditionPicker(
     const searchField = document.createElement("div");
     searchField.className = "bi-field";
     const searchLabel = document.createElement("label");
-    searchLabel.textContent = "Condition";
+    searchLabel.textContent = "Condition or effect";
     const search = document.createElement("input");
     search.dataset.role = "condition-search";
-    search.placeholder = "Search Rules Core or enter a manual condition";
+    search.placeholder = "Search Rules Core or enter a manual effect";
     search.autocomplete = "off";
     searchField.append(searchLabel, search);
 
@@ -256,6 +274,11 @@ function buildConditionPicker(
     if (isStatblockSourceId(defaultSource) && options.includes(defaultSource)) source.value = defaultSource;
     sourceField.append(source);
     sourceField.hidden = !root.dataset.toolContextUrl || options.length < 2;
+    const categoryField=document.createElement("label");
+    categoryField.className="bi-field";categoryField.textContent="Reference type";
+    const category=document.createElement("select");category.setAttribute("aria-label","Effect reference type");
+    category.append(new Option("Condition","condition"),new Option("Spell effect","spell"));
+    categoryField.append(category);categoryField.hidden=!root.dataset.toolContextUrl;
 
     const levelField = document.createElement("div");
     levelField.className = "bi-field";
@@ -344,7 +367,9 @@ function buildConditionPicker(
 
         status.textContent = "Searching Rules Core…";
         timer = window.setTimeout(() => {
-            void searchRulesCoreConditions(query, 10, isStatblockSourceId(source.value) ? source.value : nativeRulesetId)
+            const ruleset=isStatblockSourceId(source.value)?source.value:nativeRulesetId;
+            const lookup=category.value==="spell"?searchRulesCoreEntity(["spell"],query,10,ruleset):searchRulesCoreConditions(query,10,ruleset);
+            void lookup
                 .then(matches => {
                     if (current !== sequence
                         || search.value.trim() !== query) {
@@ -374,12 +399,14 @@ function buildConditionPicker(
     });
 
     source.addEventListener("change", () => search.dispatchEvent(new Event("input")));
+    category.addEventListener("change",()=>search.dispatchEvent(new Event("input")));
 
     picker.addEventListener(
         "pointerdown",
         event => event.stopPropagation());
     picker.append(
         sourceField,
+        categoryField,
         searchField,
         levelField,
         noteField,
@@ -442,7 +469,8 @@ function paintSearchResults(
                 browserHref: null,
                 origin: "rules-core",
                 rulesetId: match.rulesetId,
-                ruleId: match.ruleId
+                ruleId: match.ruleId,
+                referenceCategory: match.category==="spell"?"spell":"condition"
             });
             closeAllConditionPopovers(button.ownerDocument);
             notifyConditionChange(root, combatantId, true);

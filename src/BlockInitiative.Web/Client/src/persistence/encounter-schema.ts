@@ -52,6 +52,7 @@ export type SavedCondition = {
     origin: ConditionOrigin;
     rulesetId?: string | null;
     ruleId?: string | null;
+    referenceCategory?: "condition" | "spell";
 };
 
 export type SavedCombatant = {
@@ -66,6 +67,7 @@ export type SavedCombatant = {
     exposedTouchArmorClass?: string;
     blockType: CombatantBlockType;
     controllerId: string;
+    combatSideOverride?: string;
     rulesReference: string;
     campaignCharacterId: string | null;
     campaignId: string | null;
@@ -162,6 +164,8 @@ export type SavedEncounter = {
     rulesCoreLinks: SavedRulesCoreLink[];
     actedRounds: Record<string, number[]>;
     outOfCombat?: string[];
+    arrivalRounds?: Record<string,number>;
+    followUps?: import("../combat/combat-follow-ups.js").CombatFollowUp[];
     reorderRuntime: CombatantReorderRuntimeSnapshot;
 };
 
