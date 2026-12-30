@@ -202,6 +202,7 @@ export function renderSetup(card: HTMLElement, force = false): void {
         procedure.templateId,
         nativeTypes,
         templateId,
+        card.dataset.procedureLocked,
         procedure.parts.map((p) => p.id),
         procedure.swarm,
     ]);
@@ -226,12 +227,12 @@ export function renderSetup(card: HTMLElement, force = false): void {
     if (!types.includes(procedure.type)) types.push(procedure.type);
     for (const type of types) select.append(new Option(type[0].toUpperCase() + type.slice(1), type));
     select.value = procedure.type;
+    const locked = card.dataset.procedureLocked === "true";
+    select.disabled = locked;
     label.append(select);
     panel.append(label);
-    const hint = header(
-        "small",
-        "Standard: ordinary combatant. Advanced: separately tracked components. Swarm: one group with shared health.",
-    );
+    const hint = header("small", "");
+    hint.className = "bi-procedure-hint";
     panel.append(hint);
     const options = document.createElement("div");
     options.className = "bi-combat-grid";
@@ -265,6 +266,10 @@ export function renderSetup(card: HTMLElement, force = false): void {
     maximum.value = procedure.swarm ? String(procedure.swarm.maximum) : "";
     const fields = () => {
         options.hidden = select.value !== "swarm";
+        panel.dataset.selectedType = select.value;
+        hint.textContent = select.value === "advanced"
+            ? "Track independent components or resource pools."
+            : select.value === "swarm" ? "Track one group with shared health." : "Ordinary hit points and initiative.";
     };
     for (const [name, control] of [
         ["Formation", formation],
@@ -279,23 +284,23 @@ export function renderSetup(card: HTMLElement, force = false): void {
     }
     panel.append(options);
     fields();
-    const message = header("small", "");
+    const message = header("small", locked ? "Type is fixed for existing combatants." : "");
+    message.className = "bi-procedure-status";
     message.setAttribute("role", "status");
     const apply = actionButton("Apply combatant type", "btn-outline-secondary", () => void run());
     panel.append(apply, message);
     const showApply = () => {
         fields();
-        apply.hidden = select.value === procedure.type && select.value !== "swarm";
+        apply.hidden = locked || (select.value === procedure.type && select.value !== "swarm");
     };
     select.onchange = showApply;
+    formation.disabled = attack.disabled = maximum.disabled = locked;
     showApply();
     async function run() {
         if (!isProcedureType(select.value)) return;
         const type = select.value;
         const prior = readProcedure(card);
-        if (
-            card.closest("[data-role='setup']")?.querySelector("[data-role='running-edit-note']:not([hidden])")
-        ) {
+        if (card.dataset.procedureLocked === "true") {
             message.textContent = "Change combatant procedure before starting an encounter.";
             return;
         }
@@ -377,9 +382,12 @@ export function renderSetup(card: HTMLElement, force = false): void {
         panel.append(
             header(
                 "p",
-                `Swarm · ${procedure.swarm.maximum} HP · Bloodied at ${procedure.swarm.threshold} HP · ${procedure.swarm.formation} · ${procedure.swarm.footprint}`,
+                `Swarm · ${procedure.swarm.maximum} HP · Bloodied at ${procedure.swarm.threshold} HP · ${procedure.swarm.formation} · ${displayFootprint(procedure.swarm.footprint)}`,
             ),
         );
+}
+export function displayFootprint(value: string): string {
+    return value.replace(/^size\./, "").replace(/[-_.]/g, " ").replace(/\b\w/g, char => char.toUpperCase());
 }
 export function renderRunner(setup: HTMLElement, card: HTMLElement): void {
     const procedure = readProcedure(setup);
@@ -411,7 +419,7 @@ export function renderRunner(setup: HTMLElement, card: HTMLElement): void {
         panel.append(
             header(
                 "p",
-                `${procedure.swarm.formation} formation · ${procedure.swarm.footprint} · Bloodied at ${procedure.swarm.threshold} HP`,
+                `${procedure.swarm.formation} formation · ${displayFootprint(procedure.swarm.footprint)} · Bloodied at ${procedure.swarm.threshold} HP`,
             ),
         );
     mountEncounterCardState(card, "procedure", panel);

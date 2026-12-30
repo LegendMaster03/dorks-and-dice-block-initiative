@@ -303,7 +303,7 @@ function updateActiveToggle(button: HTMLButtonElement): void {
         : "Highlight the internally active block for DMs who want guided block progression";
 }
 
-import { readProcedure, swarmStrength } from "./combat/combatant-procedure-ui.js";
+import { readProcedure, swarmStrength, displayFootprint } from "./combat/combatant-procedure-ui.js";
 
 function enhance(root: HTMLElement): void {
     queueMissingTemplateStats(root);
@@ -340,7 +340,9 @@ function enhance(root: HTMLElement): void {
             const strength = swarmStrength(swarm, healthByCombatant.get(combatantId)?.current ?? null);
             const attack = strength === "full" ? swarm.attack : strength === "bloodied" ? swarm.bloodiedAttack : null;
             stats = {...stats, speed:swarm.speed, attacks: attack ? [attack] : [], referenceNotes:[
-                "Swarm — " + (strength ?? "HP not configured"), ...stats.referenceNotes ?? []]};
+                "Swarm — " + (strength ?? "HP not configured"),
+                "Swarm footprint: " + displayFootprint(swarm.footprint),
+                ...(stats.referenceNotes ?? []).map(note => note.startsWith("Size: ") ? "Member " + note.toLowerCase() : note)]};
         }
         paintQuickStats(row, combatant, stats, healthByCombatant.get(combatantId) ?? null);
     }

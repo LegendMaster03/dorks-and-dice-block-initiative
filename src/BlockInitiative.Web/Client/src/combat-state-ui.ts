@@ -120,6 +120,8 @@ function enhanceCombatSetup(root: HTMLElement): void {
         if ((card.dataset.alliance ?? "") !== "players") {
             clearKaijuCombatState(combatantId);
             ensureStandardCombatSetup(card, combatantId);
+            const editing = Boolean(card.closest("[data-role='setup']")?.querySelector("[data-role='running-edit-note']:not([hidden])"));
+            card.dataset.procedureLocked = String(editing && Boolean(lastTurnState?.request?.combatants?.some(member => member.id === combatantId)));
             renderSetup(card);
             continue;
         }

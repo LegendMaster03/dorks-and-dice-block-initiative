@@ -38,7 +38,14 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace>section>header{gap:.45rem;padding:.2rem 0 .45rem}
 .block-initiative-app.bi-workspace>section>header>div:first-child h2{font-weight:730;font-size:1.6rem;letter-spacing:-.025em}
 .block-initiative-app.bi-workspace>section>header>div:first-child p{font-size:.86rem}
-.block-initiative-app.bi-workspace header>details[data-role="initiative-guide"]{margin:0;font-size:.82rem}
+.block-initiative-app.bi-workspace .bi-guide-control{display:grid;justify-items:start;gap:.45rem;font-size:.82rem}
+.block-initiative-app.bi-workspace .bi-guide-control>.bi-guide-body{width:100%;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.65rem;padding:.75rem;margin:0}
+.block-initiative-app.bi-workspace .bi-guide-control>button[aria-expanded="true"]{background:var(--bi-accent-soft);border-color:var(--bi-accent)}
+.block-initiative-app.bi-workspace .bi-additional-sides>.bi-side-body:empty{display:none}
+.block-initiative-app.bi-workspace .bi-additional-sides>.bi-side-head:has(+.bi-side-body:empty){border-bottom:0;border-radius:.55rem}
+.block-initiative-app.bi-workspace .bi-additional-sides>.bi-side-head strong{color:var(--bi-other)}
+.block-initiative-app.bi-workspace .bi-additional-sides .bi-other-sides{margin:0}
+.block-initiative-app.bi-workspace .bi-additional-sides .bi-other-side{background:var(--bi-panel)}
 .block-initiative-app.bi-running-workspace header>div:first-child>p:not([data-role='host-status']){display:none}
 .block-initiative-app.bi-workspace [data-encounter-persistence-bar]{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;padding:.6rem .8rem;border:1px solid var(--bi-line);border-radius:.55rem;background:var(--bi-panel)}
 .block-initiative-app.bi-workspace [data-encounter-persistence-bar] [data-encounter-persistence-status]{font-size:.78rem;flex:1 1 15rem}
@@ -211,7 +218,21 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-inspector-details .bi-health-row[hidden]{display:none!important}
 .block-initiative-app.bi-workspace.bi-stats-hidden .bi-combatant-inspector,.block-initiative-app.bi-workspace.bi-stats-hidden .bi-inspect-combatant{display:none!important}
 .block-initiative-app.bi-workspace.bi-stats-hidden .bi-encounter-workspace{grid-template-columns:minmax(9rem,15%) minmax(0,1fr);grid-template-areas:"title advance" "notice notice" "nav controls" "nav hint" "nav blocks"}
-.block-initiative-app.bi-workspace [data-role="combatant-procedure"]{display:grid;gap:.35rem;min-width:0}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"]{display:grid;gap:.4rem;min-width:0;grid-column:1/-1;margin:.1rem 0 .3rem;padding:.6rem;background:var(--bi-raised);border:1px solid var(--bi-line);border-radius:.45rem}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"]>label{max-width:16rem}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"][data-selected-type="standard"]{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .7rem;padding:.4rem .55rem}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"][data-selected-type="standard"]>label{display:flex;gap:.5rem;align-items:center;max-width:none}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"][data-selected-type="standard"]>label select{width:auto;min-width:8rem}
+.block-initiative-app.bi-workspace .bi-procedure-hint{color:var(--bs-secondary-color,#56666e)}
+.block-initiative-app.bi-workspace .bi-procedure-status:empty{display:none}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"]>.bi-procedure-status:not(:empty){flex-basis:100%}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"]>.bi-combat-grid{grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr))}
+.block-initiative-app.bi-workspace [data-role="combatant-procedure"]>button{justify-self:start}
+.block-initiative-app.bi-workspace .bi-roster-entry>details>summary,.block-initiative-app.bi-workspace .bi-inspector-details details>summary,.block-initiative-app.bi-workspace .bi-setup-ac-profiles>summary{display:block;list-style:none;width:max-content;max-width:100%;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.35rem;padding:.3rem .5rem;font-weight:600;font-size:.76rem;color:inherit}
+.block-initiative-app.bi-workspace .bi-roster-entry>details>summary::after,.block-initiative-app.bi-workspace .bi-inspector-details details>summary::after,.block-initiative-app.bi-workspace .bi-setup-ac-profiles>summary::after{content:" +";margin-left:.35rem;color:var(--bi-accent)}
+.block-initiative-app.bi-workspace details[open]>summary::after{content:" −"}
+.block-initiative-app.bi-workspace summary:focus-visible{outline:2px solid var(--bi-accent);outline-offset:2px}
+.block-initiative-app.bi-workspace .bi-inspector-details button:not(.btn),.block-initiative-app.bi-workspace .bi-template-actions button:not(.btn){font:inherit;font-size:.78rem;border:1px solid var(--bi-line);border-radius:.35rem;background:var(--bi-panel);color:inherit;padding:.3rem .5rem}
 .block-initiative-app.bi-workspace [data-role="combatant-procedure"] [hidden],.block-initiative-app.bi-workspace [data-action="add-kaiju"][hidden],.block-initiative-app.bi-workspace [data-side-action="add-kaiju-block"][hidden],.block-initiative-app.bi-workspace [data-field="block-type"][hidden],.block-initiative-app.bi-workspace [data-role="legacy-block-type"][hidden]{display:none!important}
 .block-initiative-app.bi-workspace .bi-inspector-details [data-card-state="procedure"] input{min-width:0}
 .block-initiative-app.bi-workspace .bi-inspector-details [data-card-state="kaiju"] input,.block-initiative-app.bi-workspace .bi-inspector-details [data-card-state="legendary"] input{min-width:0}
