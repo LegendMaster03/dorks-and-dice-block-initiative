@@ -221,6 +221,15 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  const spellEffect=inspector.locator(".bi-condition-reference").filter({hasText:"Command"});
  await spellEffect.getByText("The target must make a Wisdom saving throw.").waitFor();
  assert.match(await spellEffect.innerText(),/Range: 30 feet/);
+ // Health edits must not close or discard an already loaded rule reference.
+ await inspector.getByRole("button",{name:"Adjust HP",exact:true}).click();
+ const hpEditor=runner.locator(".bi-hp-adjust:visible");
+ await hpEditor.locator("input").fill("1");
+ await hpEditor.getByRole("button",{name:"Subtract HP modifier"}).click();
+ await page.keyboard.press("Escape");
+ assert.ok(await spellEffect.getByText("The target must make a Wisdom saving throw.").isVisible());
+ assert.ok(await inspector.getByText("A prone creature can crawl or stand up.").isVisible());
+
 
  await page.screenshot({path:"/tmp/bi-dm-five-1366.png",fullPage:false});
  await runner.getByRole("button",{name:"Inspect Guard"}).click();

@@ -264,6 +264,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-encounter-workspace.bi-inspector-expanded{grid-template-areas:"title title advance" "notice notice notice" "nav controls controls" "nav hint hint" "nav blocks blocks" "inspector inspector inspector"}
 .block-initiative-app.bi-workspace .bi-inspector-expanded .bi-combatant-inspector{position:static}
 .block-initiative-app.bi-workspace .bi-combatant-inspector [data-role="inspector-summary"]{display:grid;gap:.65rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-inspector-metrics:not([hidden]){display:grid;gap:.65rem;min-width:0}
 .block-initiative-app.bi-workspace .bi-inspector-name{font-size:1.12rem;overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace .bi-inspector-health,.block-initiative-app.bi-workspace .bi-inspector-condition{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.55rem 0;border-top:1px solid var(--bi-line);border-bottom:1px solid var(--bi-line);font-size:.8rem}
 .block-initiative-app.bi-workspace .bi-inspector-health>strong{font-size:1rem;margin-left:auto}

@@ -353,6 +353,8 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
     const summary = inspector.querySelector<HTMLElement>("[data-role='inspector-summary']")!;
     if (!card) {
         summary.replaceChildren();
+        delete summary.dataset.signature;
+        delete summary.dataset.combatantId;
         return;
     }
     const metric = getEncounterCardSlot(card, "metrics");
@@ -362,57 +364,75 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
         ["ac", "Standard"], ["touch-ac", "Touch"], ["flat-footed-ac", "Flat-Footed"], ["exposed-touch-ac", "Exposed Touch"]
     ].map(([key, label]) => ({ label, value: metric?.querySelector(`[data-stat='${key}'] strong`)?.textContent?.trim() }));
     const conditions = Array.from(getEncounterCardSlot(card, "condition-summary")?.querySelectorAll<HTMLElement>(".bi-card-condition-chip") ?? []).map(chip => chip.textContent).join(", ");
-    const signature = JSON.stringify({ name, hp: health?.textContent, speed, profiles, conditions, side: card.dataset.workspaceSide });
-    if (summary.dataset.signature === signature && summary.dataset.combatantId === card.dataset.combatantId) return;
-    summary.dataset.signature = signature;
+    const sameCombatant = summary.dataset.combatantId === card.dataset.combatantId;
+    const signature = JSON.stringify({ name, hp: health?.textContent, speed, profiles, side: card.dataset.workspaceSide });
+    let metrics = summary.querySelector<HTMLElement>(".bi-inspector-metrics");
+    let conditionSlot = summary.querySelector<HTMLElement>("[data-role='inspector-conditions']");
+    if (!sameCombatant || !metrics || !conditionSlot) {
+        metrics = document.createElement("div");
+        metrics.className = "bi-inspector-metrics";
+        conditionSlot = document.createElement("div");
+        conditionSlot.dataset.role = "inspector-conditions";
+        summary.replaceChildren(metrics, conditionSlot);
+    }
     summary.dataset.combatantId = card.dataset.combatantId;
-    // The selected name stays in the sticky inspector header while scrolling.
-    const content: HTMLElement[] = [];
-    if (health) {
-        const row = document.createElement("div");
-        row.className = "bi-inspector-health";
-        const value = document.createElement("strong");
-        value.textContent = health.textContent ?? "";
-        const caption = document.createElement("span");
-        caption.textContent = "Hit points";
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "btn btn-sm btn-outline-secondary";
-        button.textContent = "Adjust HP";
-        button.onclick = () => {
-            const editor = card.querySelector<HTMLButtonElement>("[data-role='hp-summary']");
-            editor?.scrollIntoView({ block: "nearest" });
-            editor?.click();
-        };
-        row.append(caption, value, button);
-        content.push(row);
-    }
-    if (profiles.some(profile => profile.value)) {
-        const label = document.createElement("strong");
-        label.className = "bi-inspector-section-label";
-        label.textContent = "Armor Class";
-        const grid = document.createElement("div");
-        grid.className = "bi-inspector-ac";
-        for (const { label, value } of profiles) {
-            // Unknown attack profiles are not inferred. A single source AC is
-            // still usable in standard 5e encounters.
-            if (!value) continue;
-            const tile = document.createElement("div");
-            const number = document.createElement("strong");
-            number.textContent = value;
-            const caption = document.createElement("small");
-            caption.textContent = label;
-            tile.append(number, caption);
-            grid.append(tile);
+    // Update metrics independently so HP changes never discard an open condition
+    // reference or interrupt a click while its authored explanation is loading.
+    if (!sameCombatant || summary.dataset.signature !== signature) {
+        summary.dataset.signature = signature;
+        const content: HTMLElement[] = [];
+        if (health) {
+            const row = document.createElement("div");
+            row.className = "bi-inspector-health";
+            const value = document.createElement("strong");
+            value.textContent = health.textContent ?? "";
+            const caption = document.createElement("span");
+            caption.textContent = "Hit points";
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn btn-sm btn-outline-secondary";
+            button.textContent = "Adjust HP";
+            button.onclick = () => {
+                const editor = card.querySelector<HTMLButtonElement>("[data-role='hp-summary']");
+                editor?.scrollIntoView({ block: "nearest" });
+                editor?.click();
+            };
+            row.append(caption, value, button);
+            content.push(row);
         }
-        content.push(label, grid);
+        if (profiles.some(profile => profile.value)) {
+            const label = document.createElement("strong");
+            label.className = "bi-inspector-section-label";
+            label.textContent = "Armor Class";
+            const grid = document.createElement("div");
+            grid.className = "bi-inspector-ac";
+            for (const { label, value } of profiles) {
+                // Unknown attack profiles are not inferred. A single source AC is
+                // still usable in standard 5e encounters.
+                if (!value) continue;
+                const tile = document.createElement("div");
+                const number = document.createElement("strong");
+                number.textContent = value;
+                const caption = document.createElement("small");
+                caption.textContent = label;
+                tile.append(number, caption);
+                grid.append(tile);
+            }
+            content.push(label, grid);
+        }
+        if (speed) {
+            const p = document.createElement("div");
+            p.className = "bi-muted";
+            p.textContent = speed;
+            content.push(p);
+        }
+        metrics.replaceChildren(...content);
+        metrics.hidden = !content.length;
     }
-    if (speed) {
-        const p = document.createElement("div");
-        p.className = "bi-muted";
-        p.textContent = speed;
-        content.push(p);
-    }
+    const tracked=conditionsFor(card.dataset.combatantId??"");
+    const conditionSignature=JSON.stringify(tracked);
+    if (conditionSlot.dataset.signature === conditionSignature) return;
+    conditionSlot.dataset.signature=conditionSignature;
     const conditionRow = document.createElement("div");
     conditionRow.className = "bi-inspector-condition";
     const info = document.createElement("span");
@@ -427,12 +447,19 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
         trigger?.scrollIntoView({ block: "nearest" });
         trigger?.click();
     };
-    const tracked=conditionsFor(card.dataset.combatantId??"");
     if(tracked.length){
         const references=document.createElement("div");references.className="bi-inspector-condition-references";
-        for(const condition of tracked)references.append(renderConditionReference(condition));
+        // Preserve unaffected disclosures and their loaded reference text when
+        // another condition is added/edited on the same selected combatant.
+        const existing = new Map(Array.from(conditionSlot.querySelectorAll<HTMLElement>(".bi-condition-reference"))
+            .map(reference => [reference.dataset.signature, reference]));
+        for(const condition of tracked){
+            const key = JSON.stringify(condition);
+            const reference = existing.get(key) ?? renderConditionReference(condition);
+            reference.dataset.signature = key;
+            references.append(reference);
+        }
         conditionRow.append(references,controls);
     }else conditionRow.append(info, controls);
-    content.push(conditionRow);
-    summary.replaceChildren(...content);
+    conditionSlot.replaceChildren(conditionRow);
 }
