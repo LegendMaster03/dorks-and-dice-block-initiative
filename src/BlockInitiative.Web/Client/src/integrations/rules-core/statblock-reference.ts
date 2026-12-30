@@ -61,7 +61,7 @@ type NpcCombatReference = {
         maximumRangeFeet?:number;defense:string;requiresShieldStowed:boolean;status:string}[];
     casting?: {castingAbility:string;attackModifier:number;saveDc:number;maximumTier:number;
         resources:{resources:{id:string;maximum:number;recovery:string}[]};
-        spells:{spellId:string;tier:number;pointCost:number}[];limitedPointTiers:number[]};
+        spells:{spellId:string;tier:number;pointCost:number}[];limitedPointTiers:number[];pointCostsByTier?:Record<string,number>};
     shieldEquipped?:boolean;unresolved?:string[];
 };
 type Envelope = {
@@ -256,6 +256,11 @@ export async function loadReference(ruleId: string, fingerprint: string, selecti
         const limited=casting.limitedPointTiers??[];
         const costs=casting.spells.filter(s=>Number.isInteger(s.tier)&&s.tier>0&&Number.isSafeInteger(s.pointCost)&&s.pointCost>0);
         const byTier=new Map(costs.map(s=>[s.tier,s.pointCost]));
+        // Full standard tier costs support upcasting as well as the base spell tier.
+        for(const [key,cost] of Object.entries(casting.pointCostsByTier??{})){
+            const tier=Number(key);
+            if(Number.isInteger(tier)&&tier>=1&&tier<=casting.maximumTier&&Number.isSafeInteger(cost)&&cost>0)byTier.set(tier,cost);
+        }
         for(const pool of casting.resources?.resources??[])if(Number.isSafeInteger(pool.maximum)&&pool.maximum>0)
             pools.set(pool.id,{id:pool.id,name:pool.id==="resource.spell-points"?"Spell points":displayRuleId(pool.id),
                 maximum:pool.maximum,recovery:`${displayRuleId(pool.recovery)} recovery`,
