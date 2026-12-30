@@ -240,3 +240,18 @@ test("promoted SRD legendary pool retains the implicit allowance and explicit ac
     const unknown=projectMonsterCombatStats({legendary:[{name:"Unknown",entries:["Test."]}]},"");
     assert.equal(unknown.referencePools,undefined);
 });
+
+test("linked spell reference favors readable structured rules and explicit rolls", async () => {
+    const {projectInlineReference}=await import("../.test-dist/integrations/rules-core/reference-detail.js");
+    const lines=projectInlineReference({level:3,time:[{number:1,unit:"action"}],
+        range:{type:"point",distance:{type:"feet",amount:100}},components:{v:true,s:true},
+        duration:[{type:"timed",duration:{amount:1,type:"minute"},concentration:true}],
+        officialTextLayout:"Duplicate text",source:{release:"srd-5.1"},
+        entries:["A test effect deals {@damage 8d6} damage."],
+        entriesHigherLevel:[{name:"At Higher Levels",entries:["Add {@damage 1d6}."]}]},"spell");
+    assert.ok(lines.some(l=>l.text==="Casting time: 1 action"));
+    assert.ok(lines.some(l=>l.text==="Range: 100 feet"));
+    assert.ok(lines.some(l=>l.text==="Duration: Concentration, up to 1 minute"));
+    assert.ok(lines.some(l=>l.rolls.some(r=>r.label==="8d6")));
+    assert.ok(!lines.some(l=>l.text.includes("Duplicate text")||l.text.includes("srd-5.1")));
+});
