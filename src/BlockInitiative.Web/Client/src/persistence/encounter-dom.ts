@@ -77,6 +77,7 @@ export function controlKey(
     control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
     scope: HTMLElement
 ): string {
+    if (control.dataset.quickStat) return `quick-stat:${control.dataset.quickStat}`;
     const area = control.closest<HTMLElement>(".bi-area-row");
     const areas =
         Array.from(scope.querySelectorAll<HTMLElement>(".bi-area-row"));

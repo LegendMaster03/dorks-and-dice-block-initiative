@@ -208,3 +208,50 @@ test("projects imported combat actions, spell allowances, and dice without nativ
     assert.ok(stats.referencePools.some(p=>p.name==="Level 1 spell slots"&&p.maximum===4));
     assert.equal(stats.referenceSections.find(s=>s.title==="Spellcasting").entries[0].links[0].rulesetId,"dnd-5e");
 });
+
+test("manual encounter data overrides one source entry without modifying the catalog", () => {
+    const base = projectMonsterCombatStats({ int: 10, save:{int:"+2"}, ac:[12,{ac:15,condition:"with shield"}],
+        trait:[{name:"Unusual trait",entries:["Original"]},{name:"Unaffected",entries:["Retain"]}] }, "5e");
+    const local = projectMonsterCombatStats({int:16}, "");
+    local.abilities.INT.save = null;
+    local.manualReferences=[{id:"local-a",section:"Traits",name:"Unusual trait",text:"Encounter variation",
+        modifier:"5",formula:"2d6+3",maximum:"3",recovery:"day",hide:false}];
+    local.encounterNotes="DM note";
+    const merged=mergeMonsterCombatStats(base,local);
+    assert.equal(merged.abilities.INT.save,5);
+    const traits=merged.referenceSections.find(s=>s.title==="Traits").entries;
+    assert.equal(traits[0].text,"Encounter variation");
+    assert.equal(traits[0].rolls[1].label,"2d6+3");
+    assert.equal(traits[1].text,"Retain");
+    assert.equal(base.referenceSections.find(s=>s.title==="Traits").entries[0].text,"Original");
+    assert.equal(merged.referencePools[0].maximum,3);
+    assert.equal(merged.referenceSections[0].title,"Encounter notes");
+    assert.ok(merged.referenceSections.find(s=>s.title==="Creature reference").entries.some(e=>e.text==="15 with shield"));
+});
+
+test("promoted SRD legendary pool retains the implicit allowance and explicit action costs", () => {
+    const stats=projectMonsterCombatStats({source:{release:"srd-5.1"},legendary:[
+        {name:"Example strike",entries:["Test."]},
+        {name:"Example movement (Costs 2 Actions)",entries:["Test."]}
+    ]},"5e");
+    const pool=stats.referencePools.find(p=>p.id==="legendary-actions");
+    assert.equal(pool.maximum,3);
+    assert.deepEqual(pool.spends.map(s=>s.cost),[1,2]);
+    const unknown=projectMonsterCombatStats({legendary:[{name:"Unknown",entries:["Test."]}]},"");
+    assert.equal(unknown.referencePools,undefined);
+});
+
+test("linked spell reference favors readable structured rules and explicit rolls", async () => {
+    const {projectInlineReference}=await import("../.test-dist/integrations/rules-core/reference-detail.js");
+    const lines=projectInlineReference({level:3,time:[{number:1,unit:"action"}],
+        range:{type:"point",distance:{type:"feet",amount:100}},components:{v:true,s:true},
+        duration:[{type:"timed",duration:{amount:1,type:"minute"},concentration:true}],
+        officialTextLayout:"Duplicate text",source:{release:"srd-5.1"},
+        entries:["A test effect deals {@damage 8d6} damage."],
+        entriesHigherLevel:[{name:"At Higher Levels",entries:["Add {@damage 1d6}."]}]},"spell");
+    assert.ok(lines.some(l=>l.text==="Casting time: 1 action"));
+    assert.ok(lines.some(l=>l.text==="Range: 100 feet"));
+    assert.ok(lines.some(l=>l.text==="Duration: Concentration, up to 1 minute"));
+    assert.ok(lines.some(l=>l.rolls.some(r=>r.label==="8d6")));
+    assert.ok(!lines.some(l=>l.text.includes("Duplicate text")||l.text.includes("srd-5.1")));
+});

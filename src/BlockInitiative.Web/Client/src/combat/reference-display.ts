@@ -48,7 +48,7 @@ export function createRollResult(document: Document): HTMLElement {
     return output;
 }
 
-function renderReferenceLink(document:Document,link:ReferenceLink):HTMLElement{
+function renderReferenceLink(document:Document,link:ReferenceLink,root:HTMLElement,rolling:boolean):HTMLElement{
     const details=document.createElement("details");details.className="bi-inline-rule-reference";
     const summary=document.createElement("summary");summary.textContent=link.name;details.append(summary);
     const body=document.createElement("div");body.className="bi-inline-rule-body";details.append(body);
@@ -58,7 +58,16 @@ function renderReferenceLink(document:Document,link:ReferenceLink):HTMLElement{
         body.textContent="Loading rule reference…";
         try{
             const lines=await loadInlineReference(link);
-            body.replaceChildren(...lines.map(text=>{const p=document.createElement("p");p.textContent=text;return p;}));
+            body.replaceChildren(...lines.map(line=>{
+                const p=document.createElement("p");p.textContent=line.text;
+                if(rolling&&line.rolls.length){
+                    const controls=document.createElement("span");controls.className="bi-reference-rolls";
+                    const result=createRollResult(document);
+                    for(const roll of line.rolls)controls.append(referenceRollButton(document,link.name,roll,result,root));
+                    p.append(controls,result);
+                }
+                return p;
+            }));
             if(!lines.length)body.textContent="No authored information available.";
             loaded=true;
         }catch(error){body.textContent=error instanceof Error?error.message:"Rule reference unavailable.";}
@@ -88,7 +97,7 @@ export function renderReferenceSections(document: Document, sections: ReferenceS
                 row.append(controls);
                 if(rolling)row.append(result);
             }
-            for(const link of entry.links??[])row.append(renderReferenceLink(document,link));
+            for(const link of entry.links??[])row.append(renderReferenceLink(document,link,root,rolling));
             group.append(row);
         }
         panel.append(group);

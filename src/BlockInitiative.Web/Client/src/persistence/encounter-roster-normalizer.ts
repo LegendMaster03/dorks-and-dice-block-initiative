@@ -132,7 +132,10 @@ function normalizeCombatant(
         return null;
     }
 
+    const quickStatsControls=normalizeListOrEmpty(item.quickStatsControls,normalizeControl)
+        .filter(control=>control.key.startsWith('quick-stat:')&&control.key.length<=80&&control.value.length<=120000).slice(0,80);
     return {
+        ...(quickStatsControls.length?{quickStatsControls}:{}),
         ...(item.procedure ? {procedure:normalizeProcedure(item.procedure)} : {}),
         id: item.id,
         name: item.name,
