@@ -31,8 +31,8 @@ export function initializeCampaignUi(): void {
     if (!contextUrl) return;
 
     const setup = appRoot.querySelector<HTMLElement>("[data-role='setup']");
-    const sides = setup?.querySelector<HTMLElement>(".bi-sides");
-    if (!setup || !sides) return;
+    const contextBody = setup?.querySelector<HTMLElement>("[data-role='encounter-context-body']");
+    if (!setup || !contextBody) return;
 
     installStyles(appRoot);
 
@@ -40,13 +40,9 @@ export function initializeCampaignUi(): void {
     panel.className = "bi-campaign-panel";
     panel.hidden = true;
     panel.innerHTML = `
-<div class="bi-campaign-copy">
-  <strong>Campaign</strong>
-  <div class="bi-muted">Optional. Load active characters from a Dorks & Dice campaign while keeping manual encounter setup available.</div>
-</div>
 <div class="bi-campaign-controls">
   <div class="bi-field">
-    <label for="bi-campaign-select">Campaign context</label>
+    <label for="bi-campaign-select">Campaign</label>
     <select id="bi-campaign-select" data-role="campaign-select" disabled>
       <option value="">Manual encounter</option>
     </select>
@@ -54,7 +50,7 @@ export function initializeCampaignUi(): void {
   <button class="btn btn-outline-primary" type="button" data-action="import-campaign-characters" disabled>Add campaign characters</button>
 </div>
 <div class="bi-muted bi-campaign-status" data-role="campaign-status">Checking signed-in campaign access…</div>`;
-    setup.insertBefore(panel, sides);
+    contextBody.prepend(panel);
 
     const select = required<HTMLSelectElement>(panel, "[data-role='campaign-select']");
     const importButton = required<HTMLButtonElement>(panel, "[data-action='import-campaign-characters']");
@@ -95,6 +91,7 @@ export function initializeCampaignUi(): void {
             if (!hostContext.user) {
                 setCampaignCatalogState(appRoot, "unavailable");
                 panel.remove();
+                requestEnhancement();
                 return;
             }
 
@@ -140,6 +137,7 @@ export function initializeCampaignUi(): void {
             delete appRoot.dataset.campaignId;
             dispatchCampaignChange(appRoot, null);
             status.textContent = "Manual encounter selected. Campaign data will not be added automatically.";
+            requestEnhancement();
             return;
         }
 
@@ -173,6 +171,7 @@ export function initializeCampaignUi(): void {
             status.textContent = campaignErrorMessage(error);
         } finally {
             if (requestSequence === campaignRequestSequence) select.disabled = false;
+            requestEnhancement();
         }
     }
 }
@@ -182,6 +181,7 @@ type CampaignCatalogState = "loading" | "ready" | "unavailable" | "error";
 function setCampaignCatalogState(root: HTMLElement, state: CampaignCatalogState): void {
     root.dataset.campaignCatalogState = state;
     window.dispatchEvent(new CustomEvent("block-initiative:campaign-catalog-change", { detail: { state } }));
+    requestEnhancement();
 }
 
 function populateCampaignOptions(select: HTMLSelectElement, campaigns: readonly ToolHostCampaignSummary[]): void {
@@ -284,10 +284,10 @@ function installStyles(root: HTMLElement): void {
     const style = document.createElement("style");
     style.dataset.biCampaignStyles = "true";
     style.textContent = `
-.block-initiative-app .bi-campaign-panel{display:grid;grid-template-columns:minmax(12rem,.75fr) minmax(18rem,1.25fr);gap:.75rem 1rem;align-items:end;padding:.75rem;border:1px solid var(--bi-border);border-radius:.65rem;background:var(--bi-soft)}
+.block-initiative-app .bi-campaign-panel{display:grid;gap:.45rem;align-items:start;min-width:0}
 .block-initiative-app .bi-campaign-panel[hidden]{display:none!important}
-.block-initiative-app .bi-campaign-copy{align-self:start}.block-initiative-app .bi-campaign-controls{display:grid;grid-template-columns:minmax(12rem,1fr) auto;gap:.6rem;align-items:end}.block-initiative-app .bi-campaign-status{grid-column:1/-1}
-@media(max-width:800px){.block-initiative-app .bi-campaign-panel,.block-initiative-app .bi-campaign-controls{grid-template-columns:1fr}}
+.block-initiative-app .bi-campaign-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem;align-items:end;min-width:0}.block-initiative-app .bi-campaign-status{overflow-wrap:anywhere}
+@media(max-width:850px){.block-initiative-app .bi-campaign-controls{grid-template-columns:1fr}}
 `;
     root.prepend(style);
 }

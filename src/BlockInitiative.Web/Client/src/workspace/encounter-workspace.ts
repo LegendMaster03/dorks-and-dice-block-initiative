@@ -1,3 +1,4 @@
+import { renderEncounterContext } from "./encounter-context-ui.js";
 import { renderEncounterNotebook } from "../combat/encounter-notebook-ui.js";
 import { updateInspectorNavigation } from "./inspector-navigation.js";
 import { renderCombatFollowUps } from "../combat/combat-follow-up-ui.js";
@@ -40,10 +41,11 @@ export function initializeEncounterWorkspace(): void {
     const update = (): void => {
         const setup = root.querySelector<HTMLElement>("[data-role='setup']");
         if (setup) {
+            renderEncounterContext(setup);
             renderEncounterNotebook(setup, false, true);
             const order = setup.querySelector<HTMLElement>("[data-role='setup-order-preview']");
             if (order) {
-                const visible = Array.from(setup.children).filter(child => child !== order
+                const visible = Array.from(setup.children).filter(child => child !== order && child.getAttribute("data-role") !== "encounter-context"
                     && child instanceof HTMLElement && !child.hidden).length;
                 order.style.setProperty("--bi-setup-rows", String(Math.max(visible, 1)));
             }

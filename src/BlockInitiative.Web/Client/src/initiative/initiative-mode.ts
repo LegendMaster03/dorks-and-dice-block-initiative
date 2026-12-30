@@ -161,7 +161,7 @@ function ensureModeControl(root: HTMLElement): void {
         title.textContent = "Choose how turns work";
         panel.append(title, choices, field, help);
 
-        const intro = setup.firstElementChild;
+        const intro = setup.querySelector("[data-role='setup-intro']") ?? setup.firstElementChild;
         if (intro?.nextSibling) setup.insertBefore(panel, intro.nextSibling);
         else setup.append(panel);
     }

@@ -34,7 +34,7 @@ export function renderEncounterNotebook(host:HTMLElement,hidden=false,setup=fals
             name.value="";value.value="0";error.textContent="";changed();
         };
         form.append(name,value,add,error);body.append(phaseLabel,notesLabel,counters,form);panel.append(body);
-        if(setup)host.prepend(panel);else host.append(panel);
+        if(setup){const context=host.querySelector(":scope > [data-role='encounter-context']");if(context)context.after(panel);else host.prepend(panel);}else host.append(panel);
     }
     panel.hidden=hidden;
     const snapshot=readEncounterNotebook();
