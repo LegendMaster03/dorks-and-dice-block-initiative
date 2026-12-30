@@ -12,7 +12,8 @@ export type ReferenceEntry = {
     rolls?: ReferenceRoll[];
     links?: ReferenceLink[];
 };
-export type ReferencePool = {id:string;name:string;maximum:number;recovery:string};
+export type ReferencePool = {id:string;name:string;maximum:number;recovery:string;
+    spends?: {label:string;cost:number;limitedPoolId?:string}[]};
 export type ReferenceSection = {
     title: string;
     entries: ReferenceEntry[];

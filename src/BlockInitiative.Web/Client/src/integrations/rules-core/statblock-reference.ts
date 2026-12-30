@@ -3,7 +3,7 @@ import type { StatblockSourceId } from "./client.js";
 import { projectMonsterCombatStats } from "../../roster/monster-combat-stats.js";
 import type { MonsterCombatStats } from "../../roster/monster-combat-stats.js";
 
-import { projectEncounterAttacks } from "../../encounter-attack-rolls.js";
+import { projectEncounterAttacks, type EncounterDamageDice } from "../../encounter-attack-rolls.js";
 import { displayRuleId, signedModifier, type ReferenceSection, type ReferenceEntry, type ReferenceRoll, type ReferencePool } from "../../roster/monster-reference-content.js";
 
 export type Variant = { level?: number; preset?: string; origin?: string };
@@ -55,6 +55,15 @@ type Projection = {
         control?: { name: string; onFailedSave: string };
     }[];
 };
+type NpcCombatReference = {
+    weapons?: {profileId:string;name:string;delivery:string;governingAbility:string;handsUsed:number;
+        modifier:number;damageDice:EncounterDamageDice[];reachFeet?:number;normalRangeFeet?:number;
+        maximumRangeFeet?:number;defense:string;requiresShieldStowed:boolean;status:string}[];
+    casting?: {castingAbility:string;attackModifier:number;saveDc:number;maximumTier:number;
+        resources:{resources:{id:string;maximum:number;recovery:string}[]};
+        spells:{spellId:string;tier:number;pointCost:number}[];limitedPointTiers:number[]};
+    shieldEquipped?:boolean;unresolved?:string[];
+};
 type Envelope = {
     contractVersion: number; rulesetId: string; fingerprint: string; ruleId: string;
     minimumLevel: number; maximumLevel: number;
@@ -64,7 +73,7 @@ type Envelope = {
         originSpells?: {spells?: {spellId:string;status:string;available?:boolean}[]};
         encounterTalent?:{name:string;description:string;procedure:string};
         originTraitBindings?: {traitId:string}[]};
-        loadout?: { itemId?:string; name: string; quantity: number }[]; tactics?: string; unmodeled?:string[]; liveCombatReady?:boolean };
+        loadout?: { itemId?:string; name: string; quantity: number }[]; tactics?: string; unmodeled?:string[]; liveCombatReady?:boolean; combatReference?:NpcCombatReference };
 };
 
 export async function loadReference(ruleId: string, fingerprint: string, selection: Variant = {}): Promise<Reference> {
@@ -119,6 +128,18 @@ export async function loadReference(ruleId: string, fingerprint: string, selecti
         return feet === null ? [] : [`${mode} ${feet} ft.`];
     }).join(", ") || null;
     stats.attacks = projectEncounterAttacks(projection.naturalAttackAccuracy ?? [], projection.naturalAttackProfiles ?? []);
+    const combat=data.result?.combatReference;
+    for(const weapon of combat?.weapons??[]){
+        const [attack]=projectEncounterAttacks([weapon],[weapon]);
+        if(!attack)continue;
+        const label=`${weapon.name} · ${displayRuleId(weapon.delivery)} · ${displayRuleId(weapon.governingAbility)} · ${weapon.handsUsed} hand${weapon.handsUsed===1?"":"s"}`;
+        attack.name=label;
+        attack.summary=attack.summary.replace(weapon.profileId,label)+
+            (weapon.defense==="touch"?" · Targets Touch AC":"")+
+            (weapon.requiresShieldStowed?" · Stow shield first":"")+
+            (weapon.status!=="resolved"?" · "+displayRuleId(weapon.status):"");
+        stats.attacks.push(attack);
+    }
     stats.referenceNotes = [
         ...(projection.sizeId ? [`Size: ${title(projection.sizeId.replace(/^size\./, ""))}`] : []),
         ...(display("ac.base") === null ? [] : [`Base AC: ${display("ac.base")}`]),
@@ -191,10 +212,18 @@ export async function loadReference(ruleId: string, fingerprint: string, selecti
     add("Spell access",(projection.recipientSpellAccess??[]).flatMap(spell=>spell.spellId?[{name:displayRuleId(spell.spellId),
         text:[spell.castingAbility,spell.method,spell.status].filter(Boolean).map(x=>displayRuleId(x!)).join(" · "),links:[{name:displayRuleId(spell.spellId),ruleId:spell.spellId,category:"spell",rulesetId:nativeRulesetId}]}]:[]));
     const npcPreview=data.result?.preview;
-    add("Class spells",(npcPreview?.classSpells?.spells??[]).map(spell=>({
-        name:displayRuleId(spell.spellId),text:[npcPreview?.classSpells?.castingAbility,spell.status,spell.reason].filter(Boolean).join(" · "),
+    const casting=combat?.casting;
+    if(casting)add("Spellcasting",[{name:displayRuleId(casting.castingAbility),
+        text:`Save DC ${casting.saveDc} · Maximum tier ${casting.maximumTier} · Spell points`,
+        rolls:[{label:signedModifier(casting.attackModifier)+" to hit",modifier:casting.attackModifier}]}]);
+    add("Class spells",(npcPreview?.classSpells?.spells??[]).map(spell=>{
+        const available=casting?.spells.find(s=>s.spellId===spell.spellId);
+        return {
+        name:displayRuleId(spell.spellId),text:available?
+            `Tier ${available.tier} · ${available.pointCost} spell point${available.pointCost===1?"":"s"}`:
+            [npcPreview?.classSpells?.castingAbility,spell.status,spell.reason].filter(Boolean).join(" · "),
         links:[{name:displayRuleId(spell.spellId),ruleId:spell.spellId,category:"spell",rulesetId:nativeRulesetId}]
-    })));
+    };}));
     add("Origin spells",(npcPreview?.originSpells?.spells??[]).flatMap(spell=>spell.spellId?[{
         name:displayRuleId(spell.spellId),text:spell.status??"",
         links:[{name:displayRuleId(spell.spellId),ruleId:spell.spellId,category:"spell",rulesetId:nativeRulesetId}]}]:[]));
@@ -204,7 +233,9 @@ export async function loadReference(ruleId: string, fingerprint: string, selecti
     add("Suggested equipment",(data.result?.loadout??[]).map(item=>({name:item.name,text:`× ${item.quantity}`,
         ...(item.itemId?{links:[{name:item.name,ruleId:item.itemId,category:"item",rulesetId:nativeRulesetId}]}:{})})));
     if(npc && data.result?.liveCombatReady===false)add("Reference coverage",[
-        {name:"Preview, not a fully authored combatant",text:"Rules Core has not resolved all executable NPC attacks and spell resources. Use the authored equipment, traits and tactics as reference; missing values are not inferred."},
+        combat?{name:"DM-controlled combat reference",text:"Ordinary declared equipment and casting are resolved when available. Special procedures and combat events remain under DM control."}:
+            {name:"Preview, not a fully authored combatant",text:"Rules Core has not resolved all executable NPC attacks and spell resources. Use the authored equipment, traits and tactics as reference; missing values are not inferred."},
+        ...(combat?.unresolved??[]).map(text=>({name:"Unresolved",text})),
         ...(data.result.unmodeled??[]).map(text=>({name:"Unmodeled",text}))
     ]);
     if(data.result?.tactics)add("Tactics",[{name:"",text:data.result.tactics}]);
@@ -220,6 +251,19 @@ export async function loadReference(ruleId: string, fingerprint: string, selecti
         const prior=pools.get(key);
         if(prior&&prior.maximum!==ability.usesPerEncounter){conflicts.add(key);continue;}
         if(!prior)pools.set(key,{id:key,name:displayRuleId(key),maximum:ability.usesPerEncounter,recovery:"Per encounter"});
+    }
+    if(casting){
+        const limited=casting.limitedPointTiers??[];
+        const costs=casting.spells.filter(s=>Number.isInteger(s.tier)&&s.tier>0&&Number.isSafeInteger(s.pointCost)&&s.pointCost>0);
+        const byTier=new Map(costs.map(s=>[s.tier,s.pointCost]));
+        for(const pool of casting.resources?.resources??[])if(Number.isSafeInteger(pool.maximum)&&pool.maximum>0)
+            pools.set(pool.id,{id:pool.id,name:pool.id==="resource.spell-points"?"Spell points":displayRuleId(pool.id),
+                maximum:pool.maximum,recovery:`${displayRuleId(pool.recovery)} recovery`,
+                ...(pool.id==="resource.spell-points"?{spends:[...byTier].sort((a,b)=>a[0]-b[0]).map(([tier,cost])=>({
+                    label:`Tier ${tier} (${cost} points)`,cost,
+                    ...(limited.includes(tier)?{limitedPoolId:`npc.spell-tier.${tier}`}:{})}))}:{} )});
+        for(const tier of limited)if(Number.isInteger(tier)&&tier>=6&&tier<=9)
+            pools.set(`npc.spell-tier.${tier}`,{id:`npc.spell-tier.${tier}`,name:`Tier ${tier} spell use`,maximum:1,recovery:"Long rest"});
     }
     stats.referencePools=[...pools.values()].filter(pool=>!conflicts.has(pool.id));
     stats.referenceSections=sections;
