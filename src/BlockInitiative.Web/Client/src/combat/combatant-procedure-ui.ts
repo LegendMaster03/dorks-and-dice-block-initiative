@@ -204,6 +204,7 @@ export function renderSetup(card: HTMLElement, force = false): void {
         templateId,
         card.dataset.procedureLocked,
         procedure.parts.map((p) => p.id),
+        procedure.profile,
         procedure.swarm,
     ]);
     if (panel && panel.dataset.key === key && !force) {
@@ -377,7 +378,31 @@ export function renderSetup(card: HTMLElement, force = false): void {
             select.disabled = false;
         }
     }
-    if (procedure.type === "advanced") renderParts(card, panel, procedure, true);
+    if (procedure.type === "advanced") {
+        const profile = document.createElement("select");
+        profile.setAttribute("aria-label", "Advanced combat procedure");
+        profile.append(new Option("Independent components and pools", ""), new Option("Chaos and vulnerable areas (optional)", "chaos"));
+        profile.value = procedure.profile ?? "";
+        profile.disabled = locked;
+        const profileField = document.createElement("label");
+        profileField.className = "bi-field";
+        profileField.append("Advanced combat procedure", profile);
+        panel.append(profileField);
+        profile.onchange = () => {
+            const next = readProcedure(card);
+            if (profile.value === "chaos") next.profile = "chaos";
+            else delete next.profile;
+            writeProcedure(card, next);
+            renderSetup(card, true);
+        };
+        if (procedure.profile === "chaos") {
+            const extra = document.createElement("details");
+            extra.innerHTML = "<summary>Additional independent components or pools</summary>";
+            extra.open = procedure.parts.length > 0;
+            renderParts(card, extra, procedure, true);
+            panel.append(extra);
+        } else renderParts(card, panel, procedure, true);
+    }
     if (procedure.swarm)
         panel.append(
             header(
@@ -391,7 +416,7 @@ export function displayFootprint(value: string): string {
 }
 export function renderRunner(setup: HTMLElement, card: HTMLElement): void {
     const procedure = readProcedure(setup);
-    if (procedure.type === "standard") {
+    if (procedure.type === "standard" || (procedure.profile === "chaos" && procedure.parts.length === 0)) {
         removeEncounterCardState(card, "procedure");
         return;
     }

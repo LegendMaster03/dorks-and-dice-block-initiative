@@ -220,10 +220,10 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-inspect-combatant{grid-row:1;grid-column:2;justify-self:end;border:0;background:transparent;color:var(--bs-link-color,var(--bi-side));font-size:.72rem;font-weight:650;padding:.2rem;border-radius:.3rem;white-space:nowrap}
 .block-initiative-app.bi-workspace .bi-inspect-combatant[aria-pressed="true"]{color:var(--bi-accent)}
 .block-initiative-app.bi-workspace .bi-card-secondary-statline,.block-initiative-app.bi-workspace .bi-card-secondary-right{display:contents}
-.block-initiative-app.bi-workspace .bi-card-secondary-statline .bi-card-secondary-left,.block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat]:not([data-stat="ac"]){display:none}
+.block-initiative-app.bi-workspace .bi-card-secondary-statline .bi-card-secondary-left,.block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat]:not([data-stat="ac"]):not([data-stat="chaos"]){display:none}
 .block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat="ac"]{grid-column:4;grid-row:1;min-width:0;text-align:center}
 .block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat="ac"]>strong{font-size:.96rem}
-.block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat="ac"]>span,.block-initiative-app.bi-workspace .bi-card-secondary-health-label{display:none}
+.block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat="chaos"]{grid-column:5;grid-row:1;display:grid;text-align:center;min-width:0;overflow-wrap:anywhere;font-size:.71rem;line-height:1.2}.block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat="chaos"]>strong{font-size:.79rem}.block-initiative-app.bi-workspace .bi-card-secondary-statline [data-stat="ac"]>span,.block-initiative-app.bi-workspace .bi-card-secondary-health-label{display:none}
 .block-initiative-app.bi-workspace .bi-card-secondary-health{grid-column:5;grid-row:1;min-width:0;display:grid;justify-items:stretch;gap:.25rem}
 .block-initiative-app.bi-workspace .bi-card-secondary-health .bi-hp-editor{width:100%;min-width:0}
 .block-initiative-app.bi-workspace .bi-card-secondary-health .bi-hp-summary{width:100%;min-width:0;padding:.25rem .2rem;font-size:.76rem;background:transparent;border-color:var(--bi-line);white-space:normal;overflow-wrap:anywhere}

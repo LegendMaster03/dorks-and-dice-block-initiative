@@ -420,6 +420,9 @@ function normalizeKaijuRuntimeMap(
             defeatedRound:
                 nullablePositiveInteger(
                     item.defeatedRound),
+            rampageOverride: normalizeOverride(item.rampageOverride),
+            deathThroesOverride: normalizeOverride(item.deathThroesOverride),
+            defeatedOverride: normalizeOverride(item.defeatedOverride),
             areas:
                 normalizeKaijuAreas(
                     item.areas)
@@ -447,7 +450,9 @@ function normalizeKaijuAreas(
             maxHp:
                 stringOrEmpty(item.maxHp),
             targetable: item.targetable !== false,
-            exploitationEffect: stringOrEmpty(item.exploitationEffect)
+            exploitationEffect: stringOrEmpty(item.exploitationEffect),
+            targetingReference: stringOrEmpty(item.targetingReference),
+            exploitedOverride: normalizeOverride(item.exploitedOverride)
         }];
     });
 }
@@ -486,4 +491,8 @@ function normalizeTurnDamageMap(
         }
     }
     return result;
+}
+
+function normalizeOverride(value: unknown): "auto" | "on" | "off" | undefined {
+    return value === "auto" || value === "on" || value === "off" ? value : undefined;
 }

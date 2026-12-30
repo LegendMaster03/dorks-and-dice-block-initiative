@@ -25,7 +25,7 @@ export type Swarm = {
     baseCurrent?: number | null;
     baseInitiative?: number | null;
 };
-export type Procedure = { type: ProcedureType; templateId: string | null; parts: Part[]; swarm: Swarm | null };
+export type Procedure = { type: ProcedureType; templateId: string | null; parts: Part[]; swarm: Swarm | null; profile?: "chaos" };
 export const standardProcedure = (): Procedure => ({
     type: "standard",
     templateId: null,
@@ -76,7 +76,7 @@ export function normalizeProcedure(value: unknown): Procedure {
                 },
             ];
         });
-        return { type: "advanced", templateId, parts, swarm: null };
+        return { type: "advanced", templateId, parts, swarm: null, ...(row.profile === "chaos" ? { profile: "chaos" as const } : {}) };
     }
     if (row.type === "swarm") {
         const s = record(row.swarm);

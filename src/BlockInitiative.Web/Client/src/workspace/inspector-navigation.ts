@@ -12,8 +12,10 @@ export function updateInspectorNavigation(inspector:HTMLElement):void {
         ["Spells",reference(/spellcasting|spells/i)],
         ["Uses",target(".bi-reference-pools")??target("[data-card-state='legendary']")],
         ["Traits",reference(/traits|abilities/i)],
+        ["Behaviours",reference(/behaviou?rs|phases/i)],
         ["Stats",target(".bi-quick-abilities")??target(".bi-native-saves")??target(".bi-quick-defenses")],
-        ["Components",target("[data-card-state='procedure']")??target("[data-card-state='kaiju']")]
+        ["Chaos",target("[data-card-state='kaiju']")],
+        ["Components",target("[data-card-state='procedure']")]
     ];
     const available=sections.filter((row):row is [string,HTMLElement]=>!!row[1]);
     nav.hidden=available.length<2;

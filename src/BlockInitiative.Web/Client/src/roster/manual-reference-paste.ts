@@ -5,7 +5,7 @@ import type { ManualReference } from "./manual-reference-model.js";
 import { explicitFormula, signedModifier, type ReferenceRoll } from "./monster-reference-content.js";
 
 export const referenceSectionNames = ["Actions", "Attacks", "Traits", "Bonus actions",
-    "Reactions", "Legendary actions", "Lair actions", "Mythic actions", "Spellcasting",
+    "Reactions", "Legendary actions", "Lair actions", "Mythic actions", "Behaviours", "Spellcasting",
     "Skills", "Creature reference", "Hazards", "Limited uses", "Other"] as const;
 
 export type PastedReference = Omit<ManualReference, "id">;

@@ -106,10 +106,9 @@ export function syncStandardSetupHealth(card: HTMLElement, combatantId: string):
 export function syncStandardCombatState(
     card: HTMLElement,
     combatant: PreviewCombatant,
-    isActive: boolean
+    isActive: boolean,
+    usesStandardHealth = combatant.blockType === "standard"
 ): void {
-    const usesStandardHealth =
-        combatant.blockType === "standard";
 
     if (!usesStandardHealth) {
         removeEncounterCardState(card, "health");

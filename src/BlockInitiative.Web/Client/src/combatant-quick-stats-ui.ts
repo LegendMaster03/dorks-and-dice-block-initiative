@@ -201,7 +201,7 @@ function ensureAllBlocksRunner(root: HTMLElement): void {
                 name: combatant?.name ?? combatantId,
                 meta: [
                     combatant?.tacticalGroupId ? groupName(root, combatant.tacticalGroupId) : "",
-                    combatant?.blockType === "kaiju" ? "Kaiju" : ""
+                    combatant?.blockType === "kaiju" ? "Advanced" : ""
                 ]
             });
             members.append(member);
@@ -274,7 +274,7 @@ function rebuildBlockNavigation(runner: HTMLElement, blocks: StateBlock[], activ
         button.type = "button";
         button.className = `bi-seq bi-block-jump${showActiveBlock && block.id === activeBlockId ? " active" : ""}`;
         button.dataset.blockId = block.id;
-        const suffix = block.blockType === "kaiju" ? " · Kaiju" : block.blockType === "mixed" ? " · mixed" : "";
+        const suffix = block.blockType === "kaiju" ? " · Advanced" : block.blockType === "mixed" ? " · mixed" : "";
         button.textContent = `${index + 1}. ${friendly(block.groupId)}${suffix}`;
         button.onclick = () => {
             const target = runner.querySelector<HTMLElement>(`[data-runner-block][data-block-id='${cssEscape(block.id)}']`);
@@ -953,7 +953,7 @@ function blockBadges(groupId: string, blockType: StateBlock["blockType"]): HTMLE
     const container = document.createElement("div");
     container.className = "bi-badges";
     container.append(simpleBadge(friendly(groupId)));
-    if (blockType === "kaiju") container.append(simpleBadge("Kaiju", true));
+    if (blockType === "kaiju") container.append(simpleBadge("Advanced", true));
     else if (blockType === "mixed") container.append(simpleBadge("Standard + Kaiju", true));
     return container;
 }
