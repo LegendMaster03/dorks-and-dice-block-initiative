@@ -287,8 +287,8 @@ test("combat runner synchronization delegates to Standard and Kaiju modules", as
         "utf8");
 
     assert.match(coordinator, /function syncRunnerCombatState/);
-    assert.match(coordinator, /syncStandardCombatState\(card, combatant, isActive\)/);
-    assert.match(coordinator, /syncKaijuCombatState\(root, card, combatant, isActive\)/);
+    assert.match(coordinator, /syncStandardCombatState\(card, combatant, isActive, !chaos\)/);
+    assert.match(coordinator, /syncKaijuCombatState\(root, card, combatant, isActive, chaos\)/);
     assert.match(standardState, /export function syncStandardCombatState/);
     assert.match(kaijuState, /export function syncKaijuCombatState/);
     assert.doesNotMatch(coordinator, /function renderHealthRow|function renderKaiju/);

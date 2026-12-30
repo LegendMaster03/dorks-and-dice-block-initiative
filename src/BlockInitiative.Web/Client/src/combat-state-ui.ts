@@ -4,7 +4,7 @@
  * this file responds to roster and turn-state lifecycle events.
  */
 
-import { renderSetup, renderRunner } from "./combat/combatant-procedure-ui.js";
+import { renderSetup, renderRunner, readProcedure } from "./combat/combatant-procedure-ui.js";
 import {
     clearKaijuCombatState,
     ensureKaijuCombatSetup,
@@ -120,11 +120,20 @@ function enhanceCombatSetup(root: HTMLElement): void {
         }
 
         if ((card.dataset.alliance ?? "") !== "players") {
-            clearKaijuCombatState(combatantId);
             ensureStandardCombatSetup(card, combatantId);
             const editing = Boolean(card.closest("[data-role='setup']")?.querySelector("[data-role='running-edit-note']:not([hidden])"));
             card.dataset.procedureLocked = String(editing && Boolean(lastTurnState?.request?.combatants?.some(member => member.id === combatantId)));
             renderSetup(card);
+            // A specialised damage procedure does not change initiative grouping
+            // or the creature's generic Advanced combatant type.
+            const chaos = readProcedure(card).profile === "chaos";
+            const health = card.querySelector<HTMLElement>("[data-combat-setup='standard']");
+            if (health) health.hidden = chaos;
+            if (chaos) ensureKaijuCombatSetup(card, combatantId, root, true);
+            else {
+                card.querySelector("[data-combat-setup='kaiju']")?.remove();
+                clearKaijuCombatState(combatantId);
+            }
             continue;
         }
 
@@ -157,10 +166,11 @@ function syncRunnerCombatState(root: HTMLElement): void {
         if (!card) continue;
 
         const isActive = activeCombatants.has(combatant.id);
-        syncStandardCombatState(card, combatant, isActive);
-        syncKaijuCombatState(root, card, combatant, isActive);
-        syncLegendaryActionState(card, combatant);
         const setup = Array.from(root.querySelectorAll<HTMLElement>(".bi-entry[data-id]")).find(entry=>entry.dataset.id===combatant.id);
+        const chaos = combatant.blockType === "kaiju" || readProcedure(setup ?? null).profile === "chaos";
+        syncStandardCombatState(card, combatant, isActive, !chaos);
+        syncKaijuCombatState(root, card, combatant, isActive, chaos);
+        syncLegendaryActionState(card, combatant);
         if(setup && combatant.blockType==="standard")renderRunner(setup,card);
     }
 }

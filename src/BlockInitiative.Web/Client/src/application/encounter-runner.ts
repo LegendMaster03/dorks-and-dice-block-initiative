@@ -19,6 +19,7 @@ import {
 
 import { hasParticipantByNextRound, participationChanged } from "../combatant-participation";
 import { advanceToParticipant } from "./runner-participation";
+import { syncKaijuSetup } from "../combat/kaiju-combat-state";
 import { syncStandardSetupHealth } from "../combat/standard-combat-state";
 
 type RunnerSession = {
@@ -268,6 +269,7 @@ export class EncounterRunnerController {
         this.editing = true;
         for (const card of this.options.setup.querySelectorAll<HTMLElement>(".bi-entry[data-id]")) {
             syncStandardSetupHealth(card, card.dataset.id ?? "");
+            syncKaijuSetup(card, card.dataset.id ?? "", card.closest<HTMLElement>("#tool-root") ?? this.options.setup);
         }
         this.options.setup.hidden = false;
         this.options.results.replaceChildren();

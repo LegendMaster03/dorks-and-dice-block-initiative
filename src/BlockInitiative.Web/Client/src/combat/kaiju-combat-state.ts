@@ -14,6 +14,9 @@ import {
     POSITIVE_TRACKER_LIMITS,
     TRACKER_LIMITS
 } from "../numeric-input-limits";
+import { setEncounterRunnerMutationLock } from "../application/runner-session-events.js";
+import { manualTextRolls } from "../roster/manual-reference-paste.js";
+import { createRollResult, referenceRollButton } from "./reference-display.js";
 import { requestEnhancement } from "../render-lifecycle";
 import {
     actionButton,
@@ -37,6 +40,7 @@ type AreaState = {
     currentHp: number | null;
     targetable: boolean;
     exploitationEffect: string;
+    targetingReference: string;
     exploitedOverride: OverrideValue;
 };
 
@@ -47,6 +51,8 @@ type KaijuState = {
     finishingBlowDamageThisTurn: number;
     finishingBlowDamageByTurn: Map<string, number>;
     behaviourPhase: string;
+    procedureReference: string;
+    defeatReference: string;
     areas: AreaState[];
     rampageOverride: OverrideValue;
     deathThroesOverride: OverrideValue;
@@ -77,7 +83,12 @@ export type KaijuRuntimeMetadata = {
         maxHp: number | null;
         targetable: boolean;
         exploitationEffect: string;
+        targetingReference?: string;
+        exploitedOverride?: OverrideValue;
     }>;
+    rampageOverride?: OverrideValue;
+    deathThroesOverride?: OverrideValue;
+    defeatedOverride?: OverrideValue;
 };
 
 const kaijuStates = new Map<string, KaijuState>();
@@ -193,12 +204,17 @@ export function readKaijuRuntimeMetadata(
                 Object.fromEntries(
                     state.finishingBlowDamageByTurn),
             defeatedRound: state.defeatedRound,
+            rampageOverride: state.rampageOverride,
+            deathThroesOverride: state.deathThroesOverride,
+            defeatedOverride: state.defeatedOverride,
             areas: state.areas.map(area => ({
                 name: area.name,
                 currentHp: area.currentHp,
                 maxHp: area.maxHp,
                 targetable: area.targetable,
-                exploitationEffect: area.exploitationEffect
+                exploitationEffect: area.exploitationEffect,
+                targetingReference: area.targetingReference,
+                exploitedOverride: area.exploitedOverride
             }))
         }
         : null;
@@ -233,6 +249,8 @@ export function restoreKaijuRuntimeMetadata(
                 area.targetable;
             existing.exploitationEffect =
                 area.exploitationEffect ?? "";
+            existing.targetingReference = area.targetingReference ?? "";
+            if (area.exploitedOverride) existing.exploitedOverride = area.exploitedOverride;
             return existing;
         });
 
@@ -254,15 +272,19 @@ export function restoreKaijuRuntimeMetadata(
             state.finishingBlowDamageThisTurn);
     }
     state.defeatedRound = metadata.defeatedRound;
+    if (metadata.rampageOverride) state.rampageOverride = metadata.rampageOverride;
+    if (metadata.deathThroesOverride) state.deathThroesOverride = metadata.deathThroesOverride;
+    if (metadata.defeatedOverride) state.defeatedOverride = metadata.defeatedOverride;
 }
 
 export function ensureKaijuCombatSetup(
     card: HTMLElement,
     combatantId: string,
-    root: HTMLElement
+    root: HTMLElement,
+    optionalProfile = false
 ): void {
     if (card.querySelector("[data-combat-setup='kaiju']")) return;
-    card.querySelector("[data-combat-setup]")?.remove();
+    if (!optionalProfile) card.querySelector("[data-combat-setup]")?.remove();
 
     const state = kaijuStates.get(combatantId) ?? newKaijuState();
     kaijuStates.set(combatantId, state);
@@ -271,8 +293,8 @@ export function ensureKaijuCombatSetup(
     panel.className = "bi-combat-config";
     panel.dataset.combatSetup = "kaiju";
     panel.innerHTML = `
-<div><strong>Kaiju battle state</strong><div class="bi-note">Kaiju use a Chaos Threshold and separate Vulnerable Area HP pools instead of normal HP.</div><div class="bi-note">Kaiju Fighting rules by Loot Tavern — <a href="https://www.patreon.com/posts/ryokos-kaiju-to-141132181" target="_blank" rel="noopener noreferrer">view the official Kaiju Fighting Lite rules</a>.</div></div>
-<div class="bi-combat-grid three mt-2" data-role="kaiju-basics"></div>
+<div><strong>Chaos and vulnerable areas</strong><div class="bi-note">Track a Chaos Threshold and separate vulnerable-area HP pools instead of normal HP.</div><div class="bi-note">Kaiju Fighting rules by Loot Tavern — <a href="https://www.patreon.com/posts/ryokos-kaiju-to-141132181" target="_blank" rel="noopener noreferrer">view the official Kaiju Fighting Lite rules</a>.</div></div>
+<div class="bi-combat-grid three mt-2" data-role="kaiju-basics"></div><div class="bi-combat-grid" data-role="procedure-reference"></div>
 <div class="bi-field mt-2"><label>Current behaviour / phase</label><input data-field="behaviour-phase" placeholder="Record the active Behaviour or phase"></div>
 <div class="bi-row mt-3"><div><strong>Vulnerable Areas <span class="bi-muted">(weak points)</span></strong><div class="bi-note">Each has its own HP and can become targetable as Behaviours change.</div></div><button type="button" class="btn btn-sm btn-outline-secondary" data-action="add-area">+ Area</button></div>
 <div class="bi-area-list" data-role="setup-areas"></div>
@@ -313,6 +335,11 @@ export function ensureKaijuCombatSetup(
             POSITIVE_TRACKER_LIMITS)
     );
 
+    panel.querySelector<HTMLElement>("[data-role='procedure-reference']")!.append(
+        textareaField("Encounter procedure and identification", state.procedureReference, value => { state.procedureReference = value; }),
+        textareaField("Defeat and aftermath timing", state.defeatReference, value => { state.defeatReference = value; })
+    );
+
     const phase = panel.querySelector<HTMLInputElement>("[data-field='behaviour-phase']")!;
     phase.value = state.behaviourPhase;
     phase.addEventListener("input", () => {
@@ -349,14 +376,26 @@ export function ensureKaijuCombatSetup(
     void evaluateKaiju(combatantId, state, root, false);
 }
 
+/** Refresh setup from authoritative runtime values before editing the roster. */
+export function syncKaijuSetup(card: HTMLElement, id: string, root: HTMLElement): void {
+    if (!kaijuStates.has(id)) return;
+    const prior = card.querySelector("[data-combat-setup='kaiju']");
+    if (!prior) return;
+    prior.remove();
+    ensureKaijuCombatSetup(card, id, root, !!card.querySelector("[data-combat-setup='standard']"));
+}
+
 export function syncKaijuCombatState(
     root: HTMLElement,
     card: HTMLElement,
     combatant: PreviewCombatant,
-    isActive: boolean
+    isActive: boolean,
+    enabled = combatant.blockType === "kaiju"
 ): void {
-    if (combatant.blockType !== "kaiju") {
+    if (!enabled) {
         removeEncounterCardState(card, "kaiju");
+        delete card.dataset.chaosSummary;
+        delete card.dataset.chaosCompact;
         return;
     }
 
@@ -368,7 +407,6 @@ export function syncKaijuCombatState(
     if (!panel) {
         panel = renderKaiju(
             combatant.id,
-            combatant.name,
             state,
             isActive,
             root);
@@ -378,11 +416,17 @@ export function syncKaijuCombatState(
     }
 
     mountEncounterCardState(card, "kaiju", panel);
+    const result = evaluations.get(combatant.id);
+    const current = state.chaosCurrent === null ? "—" : String(state.chaosCurrent);
+    const maximum = state.chaosMax === null ? "—" : String(state.chaosMax);
+    const count = result?.vulnerableAreas.filter(area => area.exploited).length ?? 0;
+    const status = result?.defeated ? " · Defeated" : result?.deathThroesActive ? " · Death Throes" : result?.rampageActive ? " · Rampage" : "";
+    card.dataset.chaosSummary = `${current}/${maximum} · ${count}/${state.areas.length} exploited${status}`;
+    card.dataset.chaosCompact = result?.defeated ? "Defeated" : `${current}/${maximum}${result?.deathThroesActive ? " · Finish" : ""}`;
 
-    if (canEvaluateKaiju(state)
-        && !evaluations.has(combatant.id)
-        && !evaluating.has(combatant.id)) {
-        void evaluateKaiju(combatant.id, state, root, true);
+    if (canEvaluateKaiju(state) && !evaluations.has(combatant.id)) {
+        if (evaluating.has(combatant.id)) refreshAfterEvaluation.add(combatant.id);
+        else if (!evaluationErrors.has(combatant.id)) void evaluateKaiju(combatant.id, state, root, true);
     }
 }
 
@@ -431,7 +475,8 @@ function renderSetupAreas(
             }),
             textareaField("Effect when exploited", area.exploitationEffect, value => {
                 area.exploitationEffect = value;
-            })
+            }),
+            textareaField("Targeting and defenses", area.targetingReference, value => { area.targetingReference = value; })
         );
 
         const controls = row.querySelector<HTMLElement>(".bi-combat-controls")!;
@@ -460,7 +505,6 @@ function renderSetupAreas(
 
 function renderKaiju(
     id: string,
-    name: string,
     state: KaijuState,
     active: boolean,
     root: HTMLElement
@@ -476,10 +520,6 @@ function renderKaiju(
     head.className = "bi-row";
 
     const title = document.createElement("div");
-    const heading = document.createElement("h5");
-    heading.className = "h6 mb-1";
-    heading.textContent = name;
-
     const phase = document.createElement("div");
     phase.className = "bi-muted";
     phase.textContent = state.behaviourPhase
@@ -502,13 +542,32 @@ function renderKaiju(
             notifyCombatStateChanged();
         });
     behaviourEditor.classList.add("bi-behaviour-editor");
-    title.append(heading, behaviourEditor, phase, source);
+    title.append(behaviourEditor, phase, source);
 
     const statuses = document.createElement("div");
     statuses.className = "bi-statuses";
     paintKaijuStatuses(statuses, evaluation, evaluationError);
     head.append(title, statuses);
     panel.append(head);
+    const jump = document.createElement("nav");
+    jump.className = "bi-area-navigation";
+    jump.setAttribute("aria-label", "Advanced damage pools");
+    function jumpTo(target: HTMLElement): void {
+        const inspector = panel.closest<HTMLElement>(".bi-combatant-inspector");
+        const toolbar = inspector?.querySelector<HTMLElement>(".bi-inspector-toolbar");
+        if (inspector && getComputedStyle(inspector).overflowY === "auto" && inspector.scrollHeight > inspector.clientHeight) {
+            const top = target.getBoundingClientRect().top - inspector.getBoundingClientRect().top
+                + inspector.scrollTop - (toolbar?.offsetHeight ?? 0) - 8;
+            inspector.scrollTo({ top: Math.max(0, top) });
+        } else target.scrollIntoView({ block: "start" });
+    }
+    panel.append(jump);
+    if (state.procedureReference) {
+        const reference = document.createElement("div");
+        reference.className = "bi-area-reference";
+        reference.textContent = state.procedureReference;
+        panel.append(reference);
+    }
 
     const chaos = document.createElement("section");
     chaos.innerHTML =
@@ -572,6 +631,7 @@ function renderKaiju(
 
     chaos.append(chaosControls);
     panel.append(chaos);
+    jump.append(actionButton("Chaos", "btn-outline-secondary", () => jumpTo(chaos)));
 
     const areaSection = document.createElement("section");
     areaSection.innerHTML =
@@ -599,7 +659,15 @@ function renderKaiju(
         if (derived?.exploited) flags.append(statusBadge("Exploited", true));
 
         rowHead.append(areaName, flags);
+        row.dataset.areaId = area.id;
+        jump.append(actionButton(area.name, "btn-outline-secondary", () => jumpTo(row)));
         row.append(rowHead);
+        if (area.targetingReference) {
+            const reference = document.createElement("div");
+            reference.className = "bi-area-reference";
+            reference.textContent = area.targetingReference;
+            row.append(reference);
+        }
 
         const effectDetails = document.createElement("details");
         effectDetails.className = "bi-exploited-effect";
@@ -608,12 +676,14 @@ function renderKaiju(
         effectSummary.textContent = area.exploitationEffect
             ? "Effect when exploited"
             : "Effect when exploited (not recorded)";
-        effectDetails.append(
-            effectSummary,
-            textareaField("Effect when exploited", area.exploitationEffect, value => {
-                area.exploitationEffect = value;
-                notifyCombatStateChanged();
-            }));
+        const effectText = document.createElement("div");
+        effectText.className = "bi-area-reference";
+        effectText.textContent = area.exploitationEffect || "No effect recorded.";
+        effectDetails.append(effectSummary, effectText);
+        for (const roll of manualTextRolls(area.exploitationEffect)) {
+            const result = createRollResult(document);
+            effectDetails.append(referenceRollButton(document, area.name + " exploitation", roll, result, panel, true), result);
+        }
         row.append(effectDetails);
 
         const controls = document.createElement("div");
@@ -651,13 +721,27 @@ function renderKaiju(
                         - amount.value());
                 void evaluateKaiju(id, state, root, true);
             }),
+            actionButton("Restore area", "btn-outline-secondary", () => {
+                area.currentHp = Math.min(area.maxHp ?? TRACKER_LIMITS.max, (area.currentHp ?? 0) + amount.value());
+                void evaluateKaiju(id, state, root, true);
+            }),
             checkField("Targetable", area.targetable, value => {
                 area.targetable = value;
                 void evaluateKaiju(id, state, root, true);
             })
         );
 
-        row.append(controls);
+        rowHead.after(controls);
+        if (area.exploitedOverride !== "auto") flags.append(statusBadge("DM override"));
+        const override = overrideField("Exploited override", area.exploitedOverride, value => {
+            area.exploitedOverride = value;
+            void evaluateKaiju(id, state, root, true);
+        });
+        const overrideDetails = document.createElement("details");
+        const overrideSummary = document.createElement("summary");
+        overrideSummary.textContent = area.exploitedOverride === "auto" ? "DM override" : "DM override active";
+        overrideDetails.append(overrideSummary, override);
+        row.append(overrideDetails);
         areaList.append(row);
     }
 
@@ -667,7 +751,7 @@ function renderKaiju(
     if (evaluation?.deathThroesActive || state.deathThroesOverride === "on") {
         const finishing = document.createElement("section");
         finishing.innerHTML =
-            `<strong>Finishing Blow</strong><div class="bi-note">During Death Throes, record damage dealt in one turn against the stat block's Finishing Blow value.</div>`;
+            `<strong>Finishing Blow</strong><div class="bi-note">During Death Throes, melee attacks have advantage and the critical-hit threshold is reduced by 2 under this procedure. Record damage dealt in one turn against the Finishing Blow target.</div>`;
 
         const controls = document.createElement("div");
         controls.className = "bi-combat-controls";
@@ -698,16 +782,33 @@ function renderKaiju(
             })
         );
 
+        const hit = amountField();
+        controls.append(hit.wrapper, actionButton("Add finishing damage", "btn-outline-secondary", () => {
+            setFinishingBlowDamage(state, Math.min(TRACKER_LIMITS.max, state.finishingBlowDamageThisTurn + hit.value()));
+            void evaluateKaiju(id, state, root, true);
+        }));
         finishing.append(controls);
         panel.append(finishing);
+        jump.append(actionButton("Finishing Blow", "btn-outline-secondary", () => jumpTo(finishing)));
     }
 
+    const overrides = document.createElement("details");
+    overrides.innerHTML = "<summary>DM state overrides</summary>";
+    const overrideControls = document.createElement("div");
+    overrideControls.className = "bi-combat-grid three";
+    overrideControls.append(
+        overrideField("Rampage", state.rampageOverride, value => { state.rampageOverride = value; void evaluateKaiju(id, state, root, true); }),
+        overrideField("Death Throes", state.deathThroesOverride, value => { state.deathThroesOverride = value; void evaluateKaiju(id, state, root, true); }),
+        overrideField("Defeated", state.defeatedOverride, value => { state.defeatedOverride = value; void evaluateKaiju(id, state, root, true); })
+    );
+    overrides.append(overrideControls);
+    panel.append(overrides);
     if (evaluation?.defeated) {
         const note = document.createElement("div");
         note.className = "bi-message bi-warning";
-        note.textContent = state.defeatedRound === null
-            ? "Kaiju defeated. Resolve its Death Rattle on initiative count 20 of the following round when applicable."
-            : `Kaiju defeated in round ${state.defeatedRound}. Death Rattle is due on initiative count 20 of round ${state.defeatedRound + 1} when applicable.`;
+        const defeat = state.defeatedRound === null ? "Combatant defeated." : `Combatant defeated in round ${state.defeatedRound}.`;
+        note.textContent = defeat + (state.defeatReference ? " " + state.defeatReference : " Resolve the encounter's aftermath at its specified timing.");
+        note.style.whiteSpace = "pre-wrap";
         panel.append(note);
     }
 
@@ -725,6 +826,12 @@ async function evaluateKaiju(
     root: HTMLElement,
     refreshCardAfterEvaluation: boolean
 ): Promise<void> {
+    if (refreshCardAfterEvaluation) {
+        notifyCombatStateChanged();
+        if (currentTurnKey && state.defeatedRound === null && state.finishingBlowTarget !== null
+            && state.finishingBlowDamageThisTurn >= state.finishingBlowTarget)
+            setEncounterRunnerMutationLock("advanced-defeat:" + id, true);
+    }
     const revision =
         (evaluationRevisions.get(id) ?? 0) + 1;
     evaluationRevisions.set(id, revision);
@@ -745,6 +852,7 @@ async function performLatestKaijuEvaluation(
 
     const revision = evaluationRevisions.get(id) ?? 0;
     if (!canEvaluateKaiju(state)) {
+        setEncounterRunnerMutationLock("advanced-defeat:" + id, false);
         evaluations.delete(id);
         evaluationErrors.delete(id);
         if (refreshAfterEvaluation.delete(id)) {
@@ -758,6 +866,7 @@ async function performLatestKaijuEvaluation(
         const url = await getEvaluateUrl(root);
         const response = await fetch(url, {
             method: "POST",
+            signal: AbortSignal.timeout(10000),
             credentials: "same-origin",
             headers: {
                 "Content-Type": "application/json",
@@ -838,6 +947,7 @@ async function performLatestKaijuEvaluation(
 
         const currentState = kaijuStates.get(id);
         if (!currentState) {
+            setEncounterRunnerMutationLock("advanced-defeat:" + id, false);
             refreshAfterEvaluation.delete(id);
             evaluationRevisions.delete(id);
             return;
@@ -852,7 +962,8 @@ async function performLatestKaijuEvaluation(
             return;
         }
 
-        if (refreshAfterEvaluation.delete(id)) {
+        setEncounterRunnerMutationLock("advanced-defeat:" + id, false);
+        if (refreshAfterEvaluation.delete(id) || findRunnerCard(root, id)) {
             requestKaijuCardRefresh(root, id);
         }
     }
@@ -925,7 +1036,7 @@ function paintKaijuStatuses(
     evaluation: KaijuEvaluation | undefined,
     evaluationError: string | undefined
 ): void {
-    container.replaceChildren(statusBadge("Kaiju", true));
+    container.replaceChildren(statusBadge("Advanced", true));
 
     if (!evaluation) {
         const badge = statusBadge(
@@ -963,6 +1074,8 @@ function newKaijuState(): KaijuState {
         finishingBlowDamageByTurn:
             new Map<string, number>(),
         behaviourPhase: "",
+        procedureReference: "",
+        defeatReference: "",
         areas: [newArea(1)],
         rampageOverride: "auto",
         deathThroesOverride: "auto",
@@ -999,6 +1112,7 @@ function newArea(index: number): AreaState {
         currentHp: null,
         targetable: true,
         exploitationEffect: "",
+        targetingReference: "",
         exploitedOverride: "auto"
     };
 }

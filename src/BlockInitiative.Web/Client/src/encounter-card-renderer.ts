@@ -206,7 +206,8 @@ export function renderEncounterCardMetrics(
         && !metrics.touchArmorClass
         && !metrics.flatFootedArmorClass
         && !metrics.exposedTouchArmorClass
-        && !healthEditor) {
+        && !healthEditor
+        && !card.dataset.chaosSummary) {
         metricLine?.remove();
         if (healthRow) healthRow.hidden = false;
         return;
@@ -235,6 +236,9 @@ export function renderEncounterCardMetrics(
         "Standard",
         metrics.armorClass);
     renderHealth(layout.metricArea, healthRow, healthEditor);
+    renderArmorClass(layout.metricArea, "chaos", "Chaos", card.dataset.chaosCompact ?? null);
+    const chaosMetric = layout.metricArea.querySelector<HTMLElement>('[data-stat="chaos"]');
+    if (chaosMetric) chaosMetric.title = card.dataset.chaosSummary ?? "";
 
     if (!layout.speedArea.textContent?.trim() && !layout.metricArea.childElementCount) {
         layout.metricLine.remove();

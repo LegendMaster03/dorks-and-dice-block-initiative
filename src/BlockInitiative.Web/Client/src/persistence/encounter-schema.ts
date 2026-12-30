@@ -114,6 +114,8 @@ export type SavedStandardRuntime = {
 export type SavedKaijuAreaRuntime = {
     name: string;
     exploitationEffect: string;
+    targetingReference?: string;
+    exploitedOverride?: "auto" | "on" | "off";
     currentHp: string;
     maxHp: string;
     targetable: boolean;
@@ -127,6 +129,9 @@ export type SavedKaijuRuntime = {
     finishingDamageThisTurn: string;
     finishingDamageByTurn: Record<string, number>;
     defeatedRound: number | null;
+    rampageOverride?: "auto" | "on" | "off";
+    deathThroesOverride?: "auto" | "on" | "off";
+    defeatedOverride?: "auto" | "on" | "off";
     areas: SavedKaijuAreaRuntime[];
 };
 

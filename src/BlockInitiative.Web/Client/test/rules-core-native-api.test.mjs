@@ -381,3 +381,14 @@ test("reads source-specific nested SRD condition details", async () => {
     assert.deepEqual(await loadConditionReference("dnd-5e","condition.prone"),["First rule.","Movement: Second rule."]);
     assert.deepEqual(requested,["/api/consumer/v1/rulesets/dnd-5e/rules/condition.prone"]);
 });
+
+test("optional chaos procedure retains the generic Advanced type and component pools", async () => {
+    const {normalizeProcedure}=await import("../.test-dist/integrations/rules-core/combatant-procedures.js");
+    const input={type:"advanced",profile:"chaos",parts:[{id:"ward",name:"Ward",note:"Independent defense",maximum:12,current:4,impaired:false}]};
+    const result=normalizeProcedure(JSON.parse(JSON.stringify(input)));
+    assert.equal(result.type,"advanced");
+    assert.equal(result.profile,"chaos");
+    assert.equal(result.parts[0].current,4);
+    assert.equal(normalizeProcedure({...input,profile:"unknown"}).profile,undefined);
+    assert.equal(normalizeProcedure({...input,type:"standard"}).profile,undefined);
+});

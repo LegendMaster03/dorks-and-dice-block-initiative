@@ -5,7 +5,7 @@ import {
 } from "../conditions/condition-model";
 import type { InitiativeTurnStateResponse } from "../api";
 import {
-    restoreKaijuRuntimeMetadata
+    restoreKaijuRuntimeMetadata, syncKaijuSetup
 } from "../combat/kaiju-combat-state";
 import { restoreReferenceUses } from "../combat/reference-resources.js";
 import { restoreLegendaryActionRuntime } from "../combat/legendary-actions";
@@ -670,7 +670,7 @@ function restoreEnhancementState(
         if(quickStats && combatant.quickStatsControls)applyControls(quickStats,combatant.quickStatsControls);
 
         const panel =
-            card.querySelector<HTMLElement>(
+            card.querySelector<HTMLElement>("[data-combat-setup='kaiju']") ?? card.querySelector<HTMLElement>(
                 "[data-combat-setup]");
         if (!panel) continue;
 
@@ -860,6 +860,9 @@ function restoreRunnerValuesIntoSetup(
                         POSITIVE_TRACKER_LIMITS) !== null
                         ? kaiju.defeatedRound
                         : null,
+                rampageOverride: kaiju.rampageOverride,
+                deathThroesOverride: kaiju.deathThroesOverride,
+                defeatedOverride: kaiju.defeatedOverride,
                 areas:
                     kaiju.areas.map(area => ({
                         name: area.name,
@@ -872,42 +875,13 @@ function restoreRunnerValuesIntoSetup(
                                 area.maxHp,
                                 NON_NEGATIVE_TRACKER_LIMITS),
                         targetable: area.targetable,
-                        exploitationEffect: area.exploitationEffect
+                        exploitationEffect: area.exploitationEffect,
+                        targetingReference: area.targetingReference,
+                        exploitedOverride: area.exploitedOverride
                     }))
             });
 
-        const rows =
-            Array.from(
-                panel.querySelectorAll<HTMLElement>(
-                    ".bi-area-row"));
-
-        kaiju.areas.forEach((area, index) => {
-            const row = rows[index];
-            if (!row) return;
-
-            setLabeledInput(row, "Name", area.name);
-            setLabeledInput(row, "Max HP", area.maxHp);
-            setLabeledInput(
-                row,
-                "Current HP",
-                area.currentHp);
-
-            const effect = row.querySelector<HTMLTextAreaElement>("textarea");
-            if (effect) {
-                effect.value = area.exploitationEffect;
-                effect.dispatchEvent(new Event("input", { bubbles: true }));
-            }
-
-            const targetable =
-                checkboxByText(row, "Targetable");
-            if (targetable) {
-                targetable.checked = area.targetable;
-                targetable.dispatchEvent(
-                    new Event(
-                        "change",
-                        { bubbles: true }));
-            }
-        });
+        if (card) syncKaijuSetup(card, id, root);
     }
 }
 
@@ -1125,7 +1099,7 @@ function restoreRunnerValues(
 
     for (const combatant of ordered.filter(
         combatant =>
-            combatant.blockType === "standard")) {
+            combatant.blockType === "standard" && !saved.kaiju[combatant.id])) {
         const hp = saved.standard[combatant.id];
         const card = runnerCard(root, combatant.id);
         if (!hp || !card) continue;
@@ -1143,8 +1117,7 @@ function restoreRunnerValues(
         setCombatInput(card, "temporary-hp", "Temporary HP", hp.temporaryHp ?? "");
     }
 
-    for (const combatant of ordered.filter(
-        combatant => combatant.blockType === "kaiju")) {
+    for (const combatant of ordered) {
         const state = saved.kaiju[combatant.id];
         const panel =
             runnerCard(root, combatant.id)

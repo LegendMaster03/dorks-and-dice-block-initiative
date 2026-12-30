@@ -326,7 +326,7 @@ function ensureColumnHead(stack: HTMLElement): void {
     if (stack.querySelector(":scope > .bi-workspace-column-head")) return;
     const column = document.createElement("div");
     column.className = "bi-workspace-column-head";
-    for (const [index, text] of ["", "Init.", "Combatant", "Std. AC", "HP", "Conditions", "Acted", ""].entries()) {
+    for (const [index, text] of ["", "Init.", "Combatant", "Std. AC", "HP / Pool", "Conditions", "Acted", ""].entries()) {
         const span = document.createElement("span");
         span.textContent = text;
         span.dataset.column = String(index);
@@ -394,7 +394,7 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
     ].map(([key, label]) => ({ label, value: metric?.querySelector(`[data-stat='${key}'] strong`)?.textContent?.trim() }));
     const conditions = Array.from(getEncounterCardSlot(card, "condition-summary")?.querySelectorAll<HTMLElement>(".bi-card-condition-chip") ?? []).map(chip => chip.textContent).join(", ");
     const sameCombatant = summary.dataset.combatantId === card.dataset.combatantId;
-    const signature = JSON.stringify({ name, hp: health?.textContent, speed, profiles, side: card.dataset.workspaceSide });
+    const signature = JSON.stringify({ name, hp: health?.textContent, chaos: card.dataset.chaosSummary, speed, profiles, side: card.dataset.workspaceSide });
     let metrics = summary.querySelector<HTMLElement>(".bi-inspector-metrics");
     let conditionSlot = summary.querySelector<HTMLElement>("[data-role='inspector-conditions']");
     if (!sameCombatant || !metrics || !conditionSlot) {
@@ -427,6 +427,16 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
                 editor?.click();
             };
             row.append(caption, value, button);
+            content.push(row);
+        }
+        if (card.dataset.chaosSummary) {
+            const row = document.createElement("div");
+            row.className = "bi-inspector-health";
+            const caption = document.createElement("span");
+            caption.textContent = "Chaos / areas";
+            const value = document.createElement("strong");
+            value.textContent = card.dataset.chaosSummary;
+            row.append(caption, value);
             content.push(row);
         }
         if (profiles.some(profile => profile.value)) {

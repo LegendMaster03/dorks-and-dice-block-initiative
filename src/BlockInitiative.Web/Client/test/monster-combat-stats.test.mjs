@@ -269,3 +269,11 @@ test("batch reference entry preserves sections, multicomponent dice and explicit
     assert.ok(parseReferencePaste("Unstructured paragraph with no entry separator").errors.length);
     assert.deepEqual(manualTextRolls("Invalid 101d6 and 2d1001."),[]);
 });
+
+test("behaviour triggers remain separate encounter references with typed rolls", async () => {
+    const {parseReferencePaste,manualTextRolls}=await import("../.test-dist/roster/manual-reference-paste.js");
+    const result=parseReferencePaste("[Traits]\nWard | A defensive trait.\n[Behaviours]\nBroken ward | When the ward depletes, roll 2d6 fire damage.\n[Actions]\nPulse | +4 to hit.");
+    assert.deepEqual(result.errors,[]);
+    assert.deepEqual(result.entries.map(x=>x.section),["Traits","Behaviours","Actions"]);
+    assert.equal(manualTextRolls(result.entries[1].text)[0].label,"2d6 fire");
+});

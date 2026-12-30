@@ -189,7 +189,7 @@ function captureOtherSide(side: HTMLElement): SavedOtherSide {
 
 function captureCombatant(card: HTMLElement): SavedCombatant {
     const panel =
-        card.querySelector<HTMLElement>("[data-combat-setup]");
+        card.querySelector<HTMLElement>("[data-combat-setup='kaiju']") ?? card.querySelector<HTMLElement>("[data-combat-setup]");
     const blockType =
         card.querySelector<HTMLSelectElement>(
             "[data-field='block-type']")?.value === "kaiju"
@@ -337,7 +337,7 @@ function captureRunnerCombat(
 
     for (const combatant of ordered.filter(
         combatant =>
-            combatant.blockType === "standard")) {
+            combatant.blockType === "standard" && !readKaijuRuntimeMetadata(combatant.id))) {
         const card = runnerCard(root, combatant.id);
         if (!card) continue;
 
@@ -358,8 +358,7 @@ function captureRunnerCombat(
         };
     }
 
-    for (const combatant of ordered.filter(
-        combatant => combatant.blockType === "kaiju")) {
+    for (const combatant of ordered) {
         const runtime =
             readKaijuRuntimeMetadata(
                 combatant.id);
@@ -386,6 +385,9 @@ function captureRunnerCombat(
                         .finishingBlowDamageByTurn,
                 defeatedRound:
                     runtime.defeatedRound,
+                rampageOverride: runtime.rampageOverride,
+                deathThroesOverride: runtime.deathThroesOverride,
+                defeatedOverride: runtime.defeatedOverride,
                 areas:
                     runtime.areas.map(area => ({
                         name: area.name,
@@ -396,7 +398,9 @@ function captureRunnerCombat(
                             numberText(
                                 area.maxHp),
                         targetable: area.targetable,
-                        exploitationEffect: area.exploitationEffect
+                        exploitationEffect: area.exploitationEffect,
+                        targetingReference: area.targetingReference,
+                        exploitedOverride: area.exploitedOverride
                     }))
             };
             continue;

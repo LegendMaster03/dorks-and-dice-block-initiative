@@ -288,3 +288,19 @@ test("out-of-combat ids survive a save only for actual roster members", () => {
     assert.deepEqual(save.outOfCombat, ["wolf"]);
     assert.equal(save.enemyGroups[0].members[0].id, "wolf");
 });
+
+test("advanced optional damage state retains explicit DM overrides and targeting reference", () => {
+    const save=normalizeSavedEncounter(legacyEncounter({
+        version:4,
+        enemyGroups:[{groupId:"g",name:"Enemies",members:[{id:"boss",name:"Boss",blockType:"standard",procedure:{type:"advanced",profile:"chaos",parts:[],swarm:null}}]}],
+        runnerCombat:{standard:{},kaiju:{boss:{chaosCurrent:"0",chaosMax:"40",finishingTarget:"20",finishingDamageThisTurn:"0",finishingDamageByTurn:{},defeatedRound:2,rampageOverride:"on",deathThroesOverride:"invalid",defeatedOverride:"off",areas:[{name:"Ward",currentHp:"4",maxHp:"10",targetable:false,targetingReference:"AC 17 while closed",exploitationEffect:"The shield is removed",exploitedOverride:"on"}]}},legendary:{}}
+    }));
+    assert.equal(save.enemyGroups[0].members[0].procedure.profile,"chaos");
+    const state=save.runnerCombat.kaiju.boss;
+    assert.equal(state.rampageOverride,"on");
+    assert.equal(state.deathThroesOverride,undefined);
+    assert.equal(state.defeatedOverride,"off");
+    assert.equal(state.areas[0].targetingReference,"AC 17 while closed");
+    assert.equal(state.areas[0].targetable,false);
+    assert.equal(state.areas[0].exploitedOverride,"on");
+});
