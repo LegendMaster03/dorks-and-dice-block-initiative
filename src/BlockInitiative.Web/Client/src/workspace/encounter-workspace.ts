@@ -274,6 +274,16 @@ export function initializeEncounterWorkspace(): void {
         }
         state = next;
     });
+    // Applying an effect from a roster row should immediately expose that
+    // actor's linked condition or spell in the inspector, without another
+    // click that can race the condition editor's structural refresh.
+    root.addEventListener("block-initiative:conditions-changed",event=>{
+        const detail=(event as CustomEvent<{combatantId?:string;structural?:boolean}>).detail;
+        if(detail?.structural&&detail.combatantId&&root.querySelector(".bi-encounter-workspace")){
+            selectedId=detail.combatantId;
+            requestEnhancement();
+        }
+    });
     // HP editors may update their own controls without a full enhancement.
     window.addEventListener("block-initiative:combat-state-change", () => requestEnhancement());
     registerAfterRender("encounter-workspace", 215, update);
