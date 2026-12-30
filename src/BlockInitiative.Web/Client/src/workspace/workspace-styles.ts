@@ -57,7 +57,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace [data-workspace-side="other"],.block-initiative-app.bi-workspace [data-side="other"]{--bi-side:var(--bi-other)}
 .block-initiative-app.bi-workspace button:focus-visible,.block-initiative-app.bi-workspace input:focus-visible,.block-initiative-app.bi-workspace select:focus-visible{outline:2px solid var(--bi-accent);outline-offset:2px}
 .block-initiative-app.bi-workspace>section>header{gap:.45rem;padding:.2rem 0 .45rem}
-.block-initiative-app.bi-workspace>section>header>div:first-child h2{font-weight:730;font-size:1.6rem;letter-spacing:-.025em}
+.block-initiative-app.bi-workspace>section>header>div:first-child h1{font-weight:730;font-size:1.6rem;letter-spacing:-.025em}
 .block-initiative-app.bi-workspace>section>header>div:first-child p{font-size:.86rem}
 .block-initiative-app.bi-workspace .bi-guide-control{display:grid;justify-items:start;gap:.45rem;font-size:.82rem}
 .block-initiative-app.bi-workspace .bi-guide-control>.bi-guide-body{width:100%;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.65rem;padding:.75rem;margin:0}

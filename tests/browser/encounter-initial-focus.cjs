@@ -22,6 +22,8 @@ assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname));
         const setup = page.locator("[data-role='setup']");
         const enemy = setup.locator(".bi-entry[data-alliance='enemies']");
         await enemy.first().waitFor();
+        assert.equal(await page.getByRole("heading", {name:"Initiative Tracker",level:1}).count(), 1);
+        assert.match(await page.locator("#tool-root > section > header").innerText(), /standard or block initiative/);
         await setup.locator("[data-role='encounter-context']").waitFor({state:"attached"});
         assert.deepEqual(await page.evaluate(() => window.rosterFocusEvents), []);
         assert.equal(await page.evaluate(() => scrollY), 0);
