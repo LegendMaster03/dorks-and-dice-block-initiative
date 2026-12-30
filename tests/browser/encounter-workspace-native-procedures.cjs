@@ -14,8 +14,8 @@ const {chromium}=client("playwright");
  const dice={count:1,faces:6,staticModifier:0,damageTypeId:"piercing"};
  const values={"hit-points.maximum":{status:"resolved",value:7},"initiative":{status:"resolved",value:2},"ac.normal":{status:"resolved",value:13},"movement.walk":{status:"resolved",value:40}};
  const projection={status:"partial",creatureLevel:2,values,naturalAttackAccuracy:[{profileId:"bite",modifier:3}],naturalAttackProfiles:[{profileId:"bite",damageDice:[dice]}]};
- // Simulated hosted gateway, with the real local initiative API.
- await page.route(base,route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html><body><main id="tool-root" data-tool-context-url="/mock-context"></main><script type="module" src="/app.js"></script></body></html>'}));
+ // Simulated hosted gateway, with the real local initiative API and host theme tokens.
+ await page.route(base,route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html><head><style>html{--bs-body-bg:#fff;--bs-body-color:#22272b;--bs-secondary-color:#545b61}html[data-bs-theme="dark"]{--bs-body-bg:#24272a;--bs-body-color:#e0e2e4;--bs-secondary-color:#aeb4bb}body{background:var(--bs-body-bg);color:var(--bs-body-color)}</style></head><body><main id="tool-root" data-tool-context-url="/mock-context"></main><script type="module" src="/app.js"></script></body></html>'}));
  await page.route("**/mock-context",route=>route.fulfill({json:{toolSlug:"block-initiative",siteMode:"dorks-and-dice",apiBaseUrl:"/mock",user:null}}));
  await page.route("**/mock/upstream/api/**",route=>route.continue({url:route.request().url().replace("/mock/upstream","")}));
  await page.route("**/tool-host/registrations/rules-core/api/upstream/**",route=>{
@@ -43,6 +43,40 @@ const {chromium}=client("playwright");
  await enemy.locator('[data-field="name"]').fill("Wolf");
  await enemy.locator('[data-role="monster-results"] button').first().click();
  await enemy.locator('[data-field="initiative"]').fill("10");
+ const reference=enemy.locator(".bi-roster-reference");
+ async function verifyReference(disclosure){
+   for (const theme of ["light","dark"]) {
+    await page.evaluate(theme=>document.documentElement.dataset.bsTheme=theme,theme);
+    for (const width of [1440,1363,800,390,320]) {
+     await page.setViewportSize({width,height:1000});
+     await page.mouse.move(0,0);
+     const layout=await reference.evaluate((el,selector)=>{
+       const button=el.querySelector(selector), source=el.querySelector("[data-role='selected-statblock-source']");
+       const row=el.closest(".bi-entry");
+       const name=row.querySelector("[data-field='name']"), modifier=row.querySelector("[data-field='modifier']");
+       const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height}};
+       const style=getComputedStyle(button);
+       return {button:rect(button),source:rect(source),name:rect(name),modifier:rect(modifier),radius:parseFloat(style.borderTopLeftRadius),fontWeight:style.fontWeight,background:style.backgroundColor,color:style.color};
+     },disclosure);
+     assert.equal(layout.background,theme==="dark"?"rgb(36, 39, 42)":"rgb(255, 255, 255)","Disclosure follows the host panel theme");
+     assert.equal(layout.color,theme==="dark"?"rgb(224, 226, 228)":"rgb(34, 39, 43)","Disclosure follows the host text theme");
+     assert.ok(layout.radius>0 && Number(layout.fontWeight)>=600,"Scaled statblock uses the disclosure style");
+     assert.ok(layout.button.left>=0 && layout.button.right<=width+1,"Reference disclosure remains inside viewport");
+     assert.ok(layout.source.top>=layout.name.bottom-1,"Source is beneath the main row");
+     assert.ok(layout.button.top>=layout.name.bottom-1,"Disclosure is beneath the main row");
+     if(width>920){
+       assert.ok(Math.abs(layout.name.top-layout.modifier.top)<=1,"Native name and modifier align");
+       assert.ok(layout.source.right<=layout.button.left+1,"Disclosure follows its source");
+     }
+      if(width===1363 && process.env.BI_REFERENCE_SCREENSHOTS && disclosure.includes("data-open")) {
+        await enemy.screenshot({path:process.env.BI_REFERENCE_SCREENSHOTS+"/statblock-"+theme+".png"});
+      }
+    }
+   }
+   await page.evaluate(()=>document.documentElement.dataset.bsTheme="light");
+   await page.setViewportSize({width:1440,height:1000});
+ }
+ await verifyReference("summary");
  const panel=enemy.locator('[data-role="combatant-procedure"]');
  await panel.getByLabel("Combatant type").selectOption("advanced");
  await panel.getByRole("button",{name:"Apply combatant type"}).click();
@@ -73,6 +107,15 @@ const {chromium}=client("playwright");
  await runner.getByRole("button",{name:"Add / edit combatants"}).click();
  assert.equal(await enemy.locator("input[data-combat-field='current-hp']").inputValue(),"6");
  assert.equal(await panel.getByLabel("Combatant type").isDisabled(),true);
+ const savedReference=reference.locator("[data-open-saved-reference]");
+ await savedReference.waitFor();
+ await verifyReference("[data-open-saved-reference]");
+ await savedReference.click();
+ await reference.locator("details[open] > summary").waitFor();
+ assert.match(await reference.innerText(),/Level 2/);
+ assert.equal(await reference.locator("details > summary").evaluate(e=>e===document.activeElement),true);
+ await reference.locator("details > summary").click();
+ await verifyReference("summary");
  await setup.locator('[data-action="preview"]').click();
  await runner.waitFor();
  assert.match(await wolf.innerText(),/6 \/ 14/);

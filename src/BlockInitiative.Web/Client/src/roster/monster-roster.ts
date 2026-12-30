@@ -69,7 +69,8 @@ export class MonsterRosterService {
             const open = document.createElement("button");
             open.type = "button";
             open.dataset.openSavedReference = "true";
-            open.textContent = "Open scaled statblock";
+            open.className = "btn btn-sm btn-outline-secondary";
+            open.textContent = "Scaled statblock";
             open.onclick = async () => {
                 open.disabled = true;
                 try {
@@ -80,6 +81,7 @@ export class MonsterRosterService {
                     open.remove();
                     this.renderReferenceOptions(card, controls, template);
                     controls.querySelector("details")?.setAttribute("open", "");
+                    controls.querySelector("summary")?.focus();
                 } catch (error) {
                     this.callbacks.showError(error);
                 } finally {

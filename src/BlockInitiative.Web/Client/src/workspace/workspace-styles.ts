@@ -293,6 +293,17 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-roster-entry>details>summary::after,.block-initiative-app.bi-workspace .bi-inspector-details details>summary::after,.block-initiative-app.bi-workspace .bi-setup-ac-profiles>summary::after{content:" +";margin-left:.35rem;color:var(--bi-accent)}
 .block-initiative-app.bi-workspace details[open]>summary::after{content:" −"}
 .block-initiative-app.bi-workspace summary:focus-visible{outline:2px solid var(--bi-accent);outline-offset:2px}
+/* Keep the reference source and its lazy-loaded disclosure together, outside
+ * the primary roster grid so they cannot shift the name or numeric inputs. */
+.block-initiative-app.bi-workspace .bi-roster-reference{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .65rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-roster-reference:not(:has(>:not([hidden]))){display:none}
+.block-initiative-app.bi-workspace .bi-roster-reference>.bi-scaled-statblock{width:auto;max-width:100%}
+.block-initiative-app.bi-workspace .bi-roster-reference>.bi-scaled-statblock:has(details[open]){flex:1 0 100%}
+.block-initiative-app.bi-workspace .bi-roster-reference [data-open-saved-reference],.block-initiative-app.bi-workspace .bi-roster-reference summary{display:inline-flex;align-items:center;list-style:none;width:max-content;max-width:100%;overflow-wrap:anywhere;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.35rem;padding:.3rem .5rem;font:inherit;font-weight:600;font-size:.76rem;line-height:1.45;color:inherit;cursor:pointer}
+.block-initiative-app.bi-workspace .bi-roster-reference [data-open-saved-reference]::after,.block-initiative-app.bi-workspace .bi-roster-reference summary::after{content:" +";margin-left:.35rem;color:var(--bi-accent)}
+.block-initiative-app.bi-workspace .bi-roster-reference details[open]>summary::after{content:" −"}
+.block-initiative-app.bi-workspace .bi-roster-reference [data-open-saved-reference]:hover,.block-initiative-app.bi-workspace .bi-roster-reference summary:hover{background:var(--bi-raised)}
+.block-initiative-app.bi-workspace.bi-dense-tracker .bi-roster-entry>.bi-template-actions{grid-row:auto}
 .block-initiative-app.bi-workspace .bi-inspector-details button:not(.btn),.block-initiative-app.bi-workspace .bi-template-actions button:not(.btn){font:inherit;font-size:.78rem;border:1px solid var(--bi-line);border-radius:.35rem;background:var(--bi-panel);color:inherit;padding:.3rem .5rem}
 .block-initiative-app.bi-workspace [data-role="combatant-procedure"] [hidden],.block-initiative-app.bi-workspace [data-action="add-kaiju"][hidden],.block-initiative-app.bi-workspace [data-side-action="add-kaiju-block"][hidden],.block-initiative-app.bi-workspace [data-field="block-type"][hidden],.block-initiative-app.bi-workspace [data-role="legacy-block-type"][hidden]{display:none!important}
 .block-initiative-app.bi-workspace .bi-inspector-details [data-card-state="procedure"] input{min-width:0}
