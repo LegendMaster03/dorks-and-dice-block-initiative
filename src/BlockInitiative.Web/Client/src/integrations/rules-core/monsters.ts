@@ -6,7 +6,7 @@
 
 import { projectMonsterCombatStats } from "../../roster/monster-combat-stats.js";
 import type { MonsterCombatStats } from "../../roster/monster-combat-stats.js";
-import { getRulesCoreJson, isStatblockSourceId, nativeRulesetId, searchRulesCoreEntity, statblockSources } from "./client.js";
+import { getRulesCoreJson, isStatblockSourceId, nativeRulesetId, searchNativeCombatants, searchRulesCoreEntity, statblockSources } from "./client.js";
 import type { RuleBrowserLink, RulesCoreSearchMatch, StatblockSourceId } from "./client.js";
 
 import { loadReference, parseTemplateIdentity, variantTemplateId } from "./statblock-reference.js";
@@ -45,7 +45,7 @@ export async function searchRulesCoreMonsters(
     limit = 8,
     source: StatblockSourceId = nativeRulesetId
 ): Promise<MonsterSearchMatch[]> {
-    return searchRulesCoreEntity(source === nativeRulesetId ? ["monster", "originNpcPreset"] : ["monster"], query, limit, source);
+    return source === nativeRulesetId ? searchNativeCombatants(query, limit) : searchRulesCoreEntity(["monster"], query, limit, source);
 }
 
 /**
@@ -96,17 +96,20 @@ export async function loadMonsterTemplate(
     const record = npc ? { name: match.displayName, document: {} as Record<string, unknown>, fingerprint: match.fingerprint }
         : await readNativeMonsterDocument(match);
     const {name, document} = record;
+    const requestedVariant = variant ?? (match.level === undefined ? undefined : {level:match.level, preset:match.presetId});
     const reference = match.rulesetId === nativeRulesetId && (npc || typeof document.progressionId === "string")
         ? await loadReference(match.ruleId, match.fingerprint ?? record.fingerprint ?? "",
-            variant)
+            requestedVariant)
         : undefined;
-    if (variant && !reference) throw new Error("This statblock has no authored level progression.");
-    const combatStats = reference?.stats ?? projectMonsterCombatStats(document, statblockSources[match.rulesetId].edition);
+    if (requestedVariant && !reference) throw new Error("This statblock has no authored level progression.");
+    const importedReference = !reference && match.rulesetId === nativeRulesetId && document.cr !== undefined;
+    const combatStats = reference?.stats ?? projectMonsterCombatStats(document, statblockSources[match.rulesetId].edition, match.rulesetId===nativeRulesetId?"dnd-5-5e":match.rulesetId);
+    if (!reference) combatStats.referenceKind = importedReference ? "legacy-reference" : "fixed";
     if (reference) match = { ...match, fingerprint: match.fingerprint ?? record.fingerprint,
         id: variantTemplateId(match.ruleId, reference) };
     const template: MonsterTemplate = {
         match,
-        name,
+        name: reference && !npc ? resolvedCreatureName(name, reference) : name,
         maxHp: combatStats.maxHp,
         initiativeModifier: combatStats.initiativeModifier,
         armorClass: combatStats.armorClass,
@@ -120,6 +123,12 @@ export async function loadMonsterTemplate(
     };
     if (announce) announceTemplateLink(template);
     return template;
+}
+
+export function resolvedCreatureName(name: string, reference: Reference): string {
+    const base = name.replace(/\s+\(native progression\)$/i, "");
+    const preset = reference.presets.find(row => row.id === reference.preset);
+    return preset ? (preset.name.toLowerCase().includes(base.toLowerCase()) ? preset.name : `${preset.name} ${base}`) : base;
 }
 
 /** Rehydrate the variant saved on this particular combatant. */

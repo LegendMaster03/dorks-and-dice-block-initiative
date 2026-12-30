@@ -4,6 +4,7 @@
  * are handled here, without changing the source monster document.
  */
 
+import { importedReferenceSections, importedReferencePools, type ReferenceSection, type ReferencePool } from "./monster-reference-content.js";
 import type { EncounterAttack } from "../encounter-attack-rolls.js";
 
 export const abilityKeys = ["STR", "DEX", "CON", "INT", "WIS", "CHA"] as const;
@@ -17,6 +18,11 @@ export interface CombatAbilityStat {
 
 export interface MonsterCombatStats {
     referenceNotes?: string[];
+    referenceSections?: ReferenceSection[];
+    referencePools?: ReferencePool[];
+    baseArmorClass?: string | null;
+    nativeSaves?: Record<string, number>;
+    referenceKind?: "native" | "legacy-reference" | "fixed";
     attacks?: EncounterAttack[];
     armorClass: string | null;
     touchArmorClass: string | null;
@@ -35,7 +41,8 @@ export interface MonsterCombatStats {
 
 export function projectMonsterCombatStats(
     document: Record<string, unknown>,
-    editionDisplayName = ""
+    editionDisplayName = "",
+    sourceRulesetId = editionDisplayName==="5e"?"dnd-5e":"dnd-5-5e"
 ): MonsterCombatStats {
     const legacy = legacyFieldMap(document.body);
     const saves = readAbilitySaves(document);
@@ -55,7 +62,11 @@ export function projectMonsterCombatStats(
 
     const hitDice = firstValue(formatPrimitive(document.hp), legacy.get("Hit Dice"));
     const armorClasses = readArmorClasses(document, legacy);
+    const referenceSections = importedReferenceSections(document, sourceRulesetId);
+    const referencePools = importedReferencePools(document);
     return {
+        ...(referencePools.length ? {referencePools} : {}),
+        ...(referenceSections.length ? {referenceSections} : {}),
         armorClass: armorClasses.armorClass,
         touchArmorClass: armorClasses.touchArmorClass,
         flatFootedArmorClass: armorClasses.flatFootedArmorClass,

@@ -9,6 +9,7 @@ import {
 } from "../conditions/condition-model";
 import { readProcedure } from "../combat/combatant-procedure-ui.js";
 import { readKaijuRuntimeMetadata } from "../combat/kaiju-combat-state";
+import { readReferenceUses } from "../combat/reference-resources.js";
 import { readLegendaryActionRuntime } from "../combat/legendary-actions";
 import { captureOutOfCombat } from "../combatant-participation";
 import { captureActedRounds } from "../combatant-turn-markers";
@@ -320,6 +321,8 @@ function captureRunnerCombat(
     for (const combatant of ordered) {
         const legendary = readLegendaryActionRuntime(combatant.id);
         if (legendary) result.legendary[combatant.id] = legendary;
+        const reference=readReferenceUses(combatant.id);
+        if(reference)(result.referenceUses??={})[combatant.id]=reference;
     }
 
     for (const combatant of ordered.filter(

@@ -17,6 +17,9 @@ import type {
 } from "../integrations/rules-core/monsters";
 import { nativeRulesetId, statblockSources, isStatblockSourceId } from "../integrations/rules-core/client";
 import type { StatblockSourceId } from "../integrations/rules-core/client";
+import { renderReferenceSections } from "../combat/reference-display.js";
+import { displayRuleId, signedModifier } from "./monster-reference-content.js";
+import type { MonsterCombatStats } from "./monster-combat-stats.js";
 import { parseTemplateIdentity, scaledSetupHealth } from "../integrations/rules-core/statblock-reference.js";
 import { formatSigned } from "../application/presentation";
 
@@ -63,23 +66,25 @@ export class MonsterRosterService {
         card.addEventListener("block-initiative:restore-template-options", () => {
             this.showSelectedSource(card);
             const id = card.dataset.templateId;
-            if (!id?.includes("?level=")) return;
+            if (!id || !parseTemplateIdentity(id)) return;
             const controls = query<HTMLElement>("[data-role='scaled-statblock']", card);
             if (controls.querySelector("details, [data-open-saved-reference]")) return;
             const open = document.createElement("button");
             open.type = "button";
             open.dataset.openSavedReference = "true";
             open.className = "btn btn-sm btn-outline-secondary";
-            open.textContent = "Scaled statblock";
+            open.textContent = id.includes("?level=") ? "Scaled statblock" : "Statblock";
             open.onclick = async () => {
                 open.disabled = true;
                 try {
                     const template = await loadSavedMonsterTemplate(id);
-                    if (!template?.reference) throw new Error("The saved statblock is no longer available.");
+                    if (!template) throw new Error("The saved statblock is no longer available.");
                     if (!card.isConnected || card.dataset.templateId !== id || !open.isConnected) return;
                     this.templates.set(card.dataset.id ?? "", template);
                     open.remove();
-                    this.renderReferenceOptions(card, controls, template);
+                    if(template.reference) this.renderReferenceOptions(card, controls, template);
+                    else this.renderStaticReference(controls, template);
+                    this.showSelectedSource(card);
                     controls.querySelector("details")?.setAttribute("open", "");
                     controls.querySelector("summary")?.focus({ preventScroll: true });
                 } catch (error) {
@@ -207,8 +212,9 @@ export class MonsterRosterService {
         meta.hidden = false;
         const controls = query<HTMLElement>("[data-role='scaled-statblock']", card);
         controls.replaceChildren();
-        controls.hidden = !template.reference;
+        controls.hidden = false;
         if (template.reference) this.renderReferenceOptions(card, controls, template);
+        else this.renderStaticReference(controls, template);
 
 
         const actions = query<HTMLElement>(
@@ -254,15 +260,7 @@ export class MonsterRosterService {
             reference.stats.armorClass === null ? null : `AC ${reference.stats.armorClass}`
         ].filter(Boolean).join(" · ");
         details.append(facts, fields);
-        if (reference.stats.referenceNotes?.length) {
-            const list = document.createElement("ul");
-            for (const note of reference.stats.referenceNotes) {
-                const row = document.createElement("li");
-                row.textContent = note;
-                list.append(row);
-            }
-            details.append(list);
-        }
+        details.append(this.renderReadOnlyStatblock(reference.stats));
 
         const level = document.createElement("input");
         level.type = "number";
@@ -316,6 +314,10 @@ export class MonsterRosterService {
                 if (card.isConnected && this.searchEnabled && card.dataset.templateId === currentId
                     && this.templates.get(card.dataset.id ?? "") === template) {
                     this.updateSetupDefaults(card, template, next);
+                    const nameInput = field<HTMLInputElement>(card, "name");
+                    if (card.dataset.autoName === "true" && nameInput.value === this.renderedMonsterName(card, template)) {
+                        nameInput.value = this.renderedMonsterName(card, next);
+                    }
                     this.applyTemplate(card, next, false, true);
                     controls.querySelector("details")?.setAttribute("open", "");
                 }
@@ -328,6 +330,58 @@ export class MonsterRosterService {
         fields.append(label, button);
         details.append(hint);
         controls.append(details);
+    }
+
+    private renderStaticReference(controls: HTMLElement, template: MonsterTemplate): void {
+        const details=document.createElement("details");
+        const summary=document.createElement("summary");
+        summary.textContent="Statblock";
+        details.append(summary, this.renderReadOnlyStatblock(template.combatStats));
+        controls.append(details);
+    }
+
+    private renderReadOnlyStatblock(stats: MonsterCombatStats): HTMLElement {
+        const root=document.createElement("div");
+        root.className="bi-readonly-statblock";
+        const facts=document.createElement("div");facts.className="bi-reference-facts";
+        for(const [label,value] of [
+            ["HP",stats.maxHp],["Base AC",stats.baseArmorClass],["Standard AC",stats.armorClass],
+            ["Touch AC",stats.touchArmorClass],["Flat-Footed AC",stats.flatFootedArmorClass],
+            ["Exposed Touch AC",stats.exposedTouchArmorClass],["Movement",stats.speed],
+            ["Vulnerabilities",stats.vulnerabilities],["Resistances",stats.resistances],["Immunities",stats.immunities],
+            ["Condition immunities",stats.conditionImmunities],["Damage reduction",stats.damageReduction]
+        ] as const) if(value!==null&&value!==undefined&&value!==""){
+            const item=document.createElement("span"); const bold=document.createElement("strong");bold.textContent=label+": ";
+            item.append(bold,document.createTextNode(String(value)));facts.append(item);
+        }
+        if(facts.childElementCount)root.append(facts);
+        const abilities=document.createElement("div");abilities.className="bi-reference-facts";
+        for(const [key,a] of Object.entries(stats.abilities)){
+            if(a.score===null&&a.modifier===null&&a.save===null)continue;
+            const item=document.createElement("span");
+            item.textContent=[key,a.score,a.modifier===null?null:`(${signedModifier(a.modifier)})`,a.save===null?null:`save ${signedModifier(a.save)}`].filter(x=>x!==null).join(" ");
+            abilities.append(item);
+        }
+        for(const [name,modifier] of Object.entries(stats.nativeSaves??{})){
+            const item=document.createElement("span");item.textContent=`${displayRuleId(name)} ${signedModifier(modifier)}`;abilities.append(item);
+        }
+        if(abilities.childElementCount)root.append(abilities);
+        if(stats.referenceKind==="legacy-reference"){
+            const note=document.createElement("small");note.className="bi-muted";note.textContent="Imported reference; unavailable native profiles are not inferred.";root.append(note);
+        }
+        if(stats.attacks?.length){
+            const title=document.createElement("strong");title.textContent="Attacks";root.append(title);
+            const list=document.createElement("ul");
+            for(const attack of stats.attacks){const li=document.createElement("li");li.textContent=attack.summary;list.append(li);}
+            root.append(list);
+        }
+        if(stats.referenceSections?.length)root.append(renderReferenceSections(document,stats.referenceSections,root,false));
+        else if(stats.referenceNotes?.length){
+            const list=document.createElement("ul");
+            for(const text of stats.referenceNotes){const li=document.createElement("li");li.textContent=text;list.append(li);}
+            root.append(list);
+        }
+        return root;
     }
 
     private updateSetupDefaults(card: HTMLElement, previous: MonsterTemplate, next: MonsterTemplate): void {
@@ -471,8 +525,11 @@ export class MonsterRosterService {
         title.textContent = match.displayName;
 
         const detail = document.createElement("small");
-        detail.textContent = isStatblockSourceId(match.rulesetId)
+        const source = isStatblockSourceId(match.rulesetId)
             ? statblockSources[match.rulesetId].label : match.rulesetId;
+        detail.textContent = [source, match.level === undefined ? null : `Level ${match.level}`,
+            match.referenceKind === "legacy-reference" ? "Imported reference (not a native progression)" : null]
+            .filter(Boolean).join(" · ");
 
         button.append(title, detail);
         button.onmousedown =
@@ -565,7 +622,9 @@ export class MonsterRosterService {
         const label = query<HTMLElement>("[data-role='selected-statblock-source']", card);
         const rulesetId = parseTemplateIdentity(card.dataset.templateId ?? "")?.rulesetId;
         label.hidden = !rulesetId;
-        label.textContent = rulesetId ? statblockSources[rulesetId].label : "";
+        const template=this.templates.get(card.dataset.id??"");
+        label.textContent = rulesetId ? statblockSources[rulesetId].label +
+            (template?.combatStats.referenceKind==="legacy-reference"?" · imported reference":"") : "";
     }
 
     private clearMonsterMetadata(card: HTMLElement): void {

@@ -183,3 +183,28 @@ test("explicit initiative takes precedence and invalid CR does not create bonuse
     assert.equal(invalid.initiativeModifier, 3);
     assert.equal(fractional.initiativeModifier, 4);
 });
+
+test("projects imported combat actions, spell allowances, and dice without native-only profiles", () => {
+    const stats = projectMonsterCombatStats({
+        ac: [12], dex: 13, size: ["M"], type: "humanoid",
+        action: [
+            { name: "Bolt", entries: ["{@hit 4} to hit, {@damage 2d6 + 2} force damage."] },
+            { name: "Burst {@recharge 5}", entries: ["{@damage 3d6} fire damage."] },
+            { name: "Cry (2/Day)", entries: ["Each target makes a save."] }
+        ],
+        legendaryActions: 2,
+        legendary: [{ name: "Move", entries: ["Move up to its speed."] }],
+        spellcasting: [{ name: "Spellcasting", spells: {"1": {slots: 4, spells: ["{@spell Command|SRD}"]}} }]
+    }, "5e", "dnd-5e");
+    assert.equal(stats.armorClass, "12");
+    assert.equal(stats.touchArmorClass, null);
+    assert.equal(stats.nativeSaves, undefined);
+    assert.equal(stats.abilities.DEX.save, 1);
+    const action = stats.referenceSections.find(s => s.title === "Actions");
+    assert.deepEqual(action.entries[0].rolls.map(r=>r.label), ["+4 to hit", "2d6+2"]);
+    assert.equal(action.entries[1].rolls[0].label, "Recharge d6");
+    assert.ok(stats.referencePools.some(p=>p.name==="Cry"&&p.maximum===2));
+    assert.ok(stats.referencePools.some(p=>p.name==="Legendary actions"&&p.maximum===2));
+    assert.ok(stats.referencePools.some(p=>p.name==="Level 1 spell slots"&&p.maximum===4));
+    assert.equal(stats.referenceSections.find(s=>s.title==="Spellcasting").entries[0].links[0].rulesetId,"dnd-5e");
+});

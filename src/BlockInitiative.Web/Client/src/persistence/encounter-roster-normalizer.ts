@@ -53,6 +53,7 @@ export function normalizeRunnerCombat(
     value: unknown
 ): SavedRunnerCombat {
     const runtime = record(value);
+    const referenceUses=normalizeReferenceUses(runtime?.referenceUses);
     return {
         standard:
             normalizeStandardRuntimeMap(
@@ -60,7 +61,8 @@ export function normalizeRunnerCombat(
         kaiju:
             normalizeKaijuRuntimeMap(
                 runtime?.kaiju),
-        legendary: normalizeLegendaryRuntimeMap(runtime?.legendary)
+        legendary: normalizeLegendaryRuntimeMap(runtime?.legendary),
+        ...(Object.keys(referenceUses).length?{referenceUses}:{})
     };
 }
 
@@ -342,6 +344,21 @@ function normalizeStandardRuntimeMap(
             maxHp:
                 stringOrEmpty(item.maxHp)
         };
+    }
+    return result;
+}
+
+function normalizeReferenceUses(value:unknown): NonNullable<SavedRunnerCombat["referenceUses"]>{
+    const result:NonNullable<SavedRunnerCombat["referenceUses"]>=Object.create(null);
+    for(const [id,raw] of Object.entries(record(value)??{})){
+        const item=record(raw);
+        if(!item||typeof item.templateId!=="string"||item.templateId.length>512)continue;
+        const remaining:Record<string,number>=Object.create(null);
+        for(const [key,val] of Object.entries(record(item.remaining)??{})){
+            const count=nullableTrackerCount(val);
+            if(key.length<=160&&count!==null&&count<=1000000)remaining[key]=count;
+        }
+        if(Object.keys(remaining).length)result[id]={templateId:item.templateId,remaining};
     }
     return result;
 }

@@ -369,3 +369,15 @@ test("procedure normalization does not turn invalid swarm data into mechanical d
     const advanced=normalizeProcedure({type:"advanced",parts:[{id:"p",name:"Custom pool",maximum:20,current:7,impaired:true,note:"Custom"}]});
     assert.deepEqual(advanced.parts[0],{id:"p",name:"Custom pool",maximum:20,current:7,impaired:true,note:"Custom"});
 });
+
+test("reads source-specific nested SRD condition details", async () => {
+    const {loadConditionReference}=await import("../.test-dist/integrations/rules-core/conditions.js");
+    const requested=mockApi({
+        "/api/consumer/v1/rulesets/dnd-5e/rules/condition.prone": {body:{
+            rulesetId:"dnd-5e",
+            rule:{id:"condition.prone",kind:"condition",definition:{entries:[{type:"list",items:["First rule.",{name:"Movement",entries:["Second rule."]}]}]}}
+        }}
+    });
+    assert.deepEqual(await loadConditionReference("dnd-5e","condition.prone"),["First rule.","Movement: Second rule."]);
+    assert.deepEqual(requested,["/api/consumer/v1/rulesets/dnd-5e/rules/condition.prone"]);
+});

@@ -30,6 +30,7 @@ export function mergeMonsterCombatStats(
     }
 
     return {
+        ...base,
         armorClass: override.armorClass ?? base.armorClass,
         touchArmorClass: override.touchArmorClass ?? base.touchArmorClass,
         flatFootedArmorClass:

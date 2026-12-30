@@ -4,13 +4,14 @@
  * the editor does not implement or reinterpret condition mechanics.
  */
 
-import { searchRulesCoreConditions } from "../integrations/rules-core/conditions";
+import { loadConditionReference, searchRulesCoreConditions } from "../integrations/rules-core/conditions";
 import {
     applyNumberLimits,
     parseBoundedNumber,
     POSITIVE_TRACKER_LIMITS
 } from "../numeric-input-limits";
-import { toHostedToolHref } from "../integrations/rules-core/client";
+import { parseTemplateIdentity } from "../integrations/rules-core/statblock-reference.js";
+import { isStatblockSourceId, nativeRulesetId, statblockSources, toHostedToolHref } from "../integrations/rules-core/client";
 import type { ConditionSearchMatch } from "../integrations/rules-core/conditions";
 import {
     addCondition,
@@ -79,6 +80,28 @@ export function renderConditionEditor(
     };
 
     editor.append(chips, add, picker);
+}
+
+export function renderConditionReference(condition:TrackedCondition):HTMLElement{
+    const details=document.createElement("details");details.className="bi-condition-reference";
+    const summary=document.createElement("summary");summary.textContent=conditionLabel(condition);
+    const body=document.createElement("div");body.className="bi-condition-reference-body";
+    details.append(summary,body);
+    let loaded=false;
+    details.addEventListener("toggle",async()=>{
+        if(!details.open||loaded)return;
+        if(condition.origin!=="rules-core"||!condition.rulesetId||!condition.ruleId){
+            body.textContent=condition.note||"Manual condition; no linked rules reference.";loaded=true;return;
+        }
+        body.textContent="Loading condition reference…";
+        try{
+            const lines=await loadConditionReference(condition.rulesetId,condition.ruleId);
+            body.replaceChildren(...lines.map(line=>{const p=document.createElement("p");p.textContent=line;return p;}));
+            if(!lines.length)body.textContent="No authored description available from this source.";
+            loaded=true;
+        }catch(error){body.textContent=error instanceof Error?error.message:"Condition reference is unavailable.";}
+    });
+    return details;
 }
 
 function buildConditionChip(
@@ -214,6 +237,26 @@ function buildConditionPicker(
     search.autocomplete = "off";
     searchField.append(searchLabel, search);
 
+    // Default to the creature's catalog; allow the DM to select a different
+    // ruleset for a mixed-source encounter or a manually entered character.
+    const sourceField = document.createElement("label");
+    sourceField.className = "bi-field";
+    sourceField.textContent = "Condition source";
+    const source = document.createElement("select");
+    source.setAttribute("aria-label", "Condition source");
+    const setupSource = root.querySelector<HTMLSelectElement>("[data-role='statblock-source']");
+    const card = [...root.querySelectorAll<HTMLElement>(".bi-entry[data-id]")]
+        .find(item => item.dataset.id === combatantId);
+    const templateSource = parseTemplateIdentity(card?.dataset.templateId ?? "")?.rulesetId;
+    const options = [...(setupSource?.options ?? [])].map(option => option.value).filter(isStatblockSourceId);
+    if (templateSource && !options.includes(templateSource)) options.push(templateSource);
+    if (!options.length) options.push(nativeRulesetId);
+    source.replaceChildren(...options.map(id => new Option(statblockSources[id].label, id)));
+    const defaultSource = templateSource ?? setupSource?.value ?? nativeRulesetId;
+    if (isStatblockSourceId(defaultSource) && options.includes(defaultSource)) source.value = defaultSource;
+    sourceField.append(source);
+    sourceField.hidden = !root.dataset.toolContextUrl || options.length < 2;
+
     const levelField = document.createElement("div");
     levelField.className = "bi-field";
     const levelLabel = document.createElement("label");
@@ -301,7 +344,7 @@ function buildConditionPicker(
 
         status.textContent = "Searching Rules Core…";
         timer = window.setTimeout(() => {
-            void searchRulesCoreConditions(query)
+            void searchRulesCoreConditions(query, 10, isStatblockSourceId(source.value) ? source.value : nativeRulesetId)
                 .then(matches => {
                     if (current !== sequence
                         || search.value.trim() !== query) {
@@ -330,10 +373,13 @@ function buildConditionPicker(
         }, 180);
     });
 
+    source.addEventListener("change", () => search.dispatchEvent(new Event("input")));
+
     picker.addEventListener(
         "pointerdown",
         event => event.stopPropagation());
     picker.append(
+        sourceField,
         searchField,
         levelField,
         noteField,
@@ -376,7 +422,7 @@ function paintSearchResults(
         name.textContent = match.displayName;
 
         const meta = document.createElement("small");
-        meta.textContent = `${match.category} · ${match.rulesetId}`;
+        meta.textContent = `${match.category} · ${isStatblockSourceId(match.rulesetId) ? statblockSources[match.rulesetId].label : match.rulesetId}`;
 
         button.append(name, meta);
         button.onclick = () => {

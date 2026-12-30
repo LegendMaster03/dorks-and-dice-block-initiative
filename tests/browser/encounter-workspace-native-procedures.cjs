@@ -112,7 +112,7 @@ const {chromium}=client("playwright");
  const inspector=runner.locator('[data-role="combatant-inspector"]');
  assert.match(await inspector.innerText(),/Bloodied at 6 HP/);
  const stat=inspector.locator('[data-card-slot="quick-stats"]');
- await stat.locator("summary").click();
+ if(await stat.locator("details").getAttribute("open")===null)await stat.locator("summary").click();
  assert.match(await stat.innerText(),/2d6/);
  const wolf=runner.locator('.bi-runner-member').filter({hasText:"Wolf"}).first();
  await wolf.locator('[data-role="hp-summary"]').click();
