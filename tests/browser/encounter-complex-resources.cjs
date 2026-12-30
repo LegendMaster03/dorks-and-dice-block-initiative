@@ -39,10 +39,25 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
     await manual.locator(":scope > summary").click();
  }
  await paste(enemy,"[Actions]\nSpark | +4 to hit. Hit: 1d6 lightning damage.\n[Limited uses]\nBoost | 2 | Rest");
- await setup.getByRole("button",{name:"+ Another Test construct",exact:true}).click();
- await enemies.nth(1).locator('[data-field="initiative"]').fill("9");
+ for(let i=1;i<10;i++){
+    await setup.getByRole("button",{name:"+ Another Test construct",exact:true}).click();
+    await enemies.nth(i).locator('[data-field="initiative"]').fill(String(12-i));
+ }
  await setup.locator('[data-action="preview"]').click();
  const runner=page.locator(".bi-encounter-workspace");await runner.waitFor();
+ // The setup start button is reached near the bottom of a tall roster.
+ // The active row must be revealed below the sticky controls on start and
+ // on subsequent turn advancement, without clipping either header.
+ const activeVisible=()=>page.evaluate(()=>{
+   const row=document.querySelector("[data-runner-block].bi-active"),header=document.querySelector(".bi-workspace-column-head");
+   if(!row||!header)return false;
+   const r=row.getBoundingClientRect(),h=header.getBoundingClientRect();
+   return r.top>=h.bottom-3&&r.top<window.innerHeight-30;
+ });
+ await page.waitForFunction(()=>{const row=document.querySelector("[data-runner-block].bi-active"),head=document.querySelector(".bi-workspace-column-head");return row&&head&&row.getBoundingClientRect().top>=head.getBoundingClientRect().bottom-3&&row.getBoundingClientRect().top<window.innerHeight-30;});
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.equal(await activeVisible(),true);
+
  const card=name=>runner.locator(".bi-runner-member").filter({has:page.getByRole("button",{name:"Inspect "+name,exact:true})});
  const first=card("Test construct 1"),second=card("Test construct 2");
  assert.equal(await first.locator('[data-role="hp-summary"]').innerText(),"40 / 40 +3 temp");
@@ -52,6 +67,13 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await inspector.getByRole("button",{name:"Roll Spark: 1d6 lightning"}).waitFor();
  const identity=await first.getAttribute("data-combatant-id");
  assert.notEqual(identity,await second.getAttribute("data-combatant-id"));
+ await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+ await runner.getByRole("button",{name:"Next turn",exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector(".bi-workspace-title h3")?.textContent.includes("Test construct 1"));
+ await page.waitForFunction(()=>{const row=document.querySelector("[data-runner-block].bi-active"),head=document.querySelector(".bi-workspace-column-head");return row&&head&&row.getBoundingClientRect().top>=head.getBoundingClientRect().bottom-3&&row.getBoundingClientRect().top<window.innerHeight-30;});
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.equal(await activeVisible(),true);
+
  await runner.getByRole("button",{name:"Add / edit combatants"}).click();
  await paste(enemies.first(),"[Actions]\nFrost | +5 to hit. Hit: 2d6 cold damage.",true);
  await setup.locator('[data-action="preview"]').click();await runner.waitFor();

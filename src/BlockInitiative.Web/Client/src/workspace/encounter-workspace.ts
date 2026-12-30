@@ -34,6 +34,8 @@ export function initializeEncounterWorkspace(): void {
     let expanded = false;
     let observedTitle: HTMLElement | null=null;
     let toolbarObserver: ResizeObserver | null=null;
+    let revealActiveTurn=false;
+    let activeRevealToken=0;
 
     const update = (): void => {
         const setup = root.querySelector<HTMLElement>("[data-role='setup']");
@@ -217,6 +219,29 @@ export function initializeEncounterWorkspace(): void {
             }
             measure();
         }
+        // A long roster can leave the page scrolled to its bottom from
+        // preparation or a previous turn. Reveal the active row when the
+        // DM starts/resumes/advances, but never move the page during other
+        // edits or when merely inspecting a different creature.
+        if(revealActiveTurn){
+            revealActiveTurn=false;
+            const token=++activeRevealToken;
+            // Wait until the whole runner and ResizeObserver have settled.
+            // Cancel a prior smooth setup/preview scroll explicitly so it
+            // can not carry the newly active row underneath the sticky bar.
+            window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{
+                if(token!==activeRevealToken||!runner.isConnected||!window.matchMedia("(min-width: 851px)").matches)return;
+                const activePanel=runner.querySelector<HTMLElement>("[data-runner-block].bi-active");
+                if(!activePanel)return;
+                const rect=activePanel.getBoundingClientRect();
+                const headings=stack.querySelector<HTMLElement>(".bi-workspace-column-head");
+                const stickyTop=title?parseFloat(getComputedStyle(title).top)||0:0;
+                const safeTop=stickyTop+(title?.getBoundingClientRect().height??0)+(headings?.getBoundingClientRect().height??0)+16;
+                if(rect.top<safeTop||rect.top>window.innerHeight-48)
+                    window.scrollTo({top:Math.max(0,window.scrollY+rect.top-safeTop),behavior:"instant"});
+                else window.scrollTo({top:window.scrollY,behavior:"instant"});
+            }));
+        }
         // Hide stats is the existing player-facing view, not just a compact
         // layout. Do not expose the selected combatant's DM-only controls.
         for (const button of runner.querySelectorAll<HTMLButtonElement>(".bi-card-condition-summary button")) {
@@ -267,6 +292,7 @@ export function initializeEncounterWorkspace(): void {
     window.addEventListener("block-initiative:state", event => {
         const next = (event as CustomEvent<State>).detail;
         if (!next?.response) return;
+        if (["start","resume","advance","previous"].includes(next.publicationSource??""))revealActiveTurn=true;
         if (next.publicationSource === "start" || next.publicationSource === "resume") {
             selectedId = null;
         } else if (next.publicationSource === "advance" || next.publicationSource === "previous") {
