@@ -200,7 +200,8 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-workspace-column-head{padding:.2rem .65rem;font-size:.68rem;font-weight:650;text-transform:uppercase;letter-spacing:.025em;color:var(--bs-secondary-color,currentColor)}
 .block-initiative-app.bi-workspace .bi-runner-member{border:0;border-top:1px solid var(--bi-line);border-radius:0;padding:.55rem .65rem;min-height:3rem;background:var(--bi-panel);position:relative;overflow:visible}
 .block-initiative-app.bi-workspace .bi-runner-member:last-child{border-radius:0 0 .5rem .5rem}
-.block-initiative-app.bi-workspace .bi-runner-member.bi-inspected{box-shadow:inset 3px 0 var(--bi-accent);background:var(--bi-accent-soft)}
+.block-initiative-app.bi-workspace .bi-runner-member.bi-inspected{outline:2px solid var(--bi-other);outline-offset:-2px}
+.block-initiative-app.bi-workspace .bi-inspect-combatant[aria-pressed="true"]{color:var(--bi-other);font-weight:700}
 .block-initiative-app.bi-workspace .bi-runner-member.bi-acted{opacity:1}
 .block-initiative-app.bi-workspace .bi-runner-member.bi-out-of-combat{opacity:.68}
 .block-initiative-app.bi-workspace .bi-runner-member>.bi-drag-handle{grid-column:1;grid-row:1;padding:.15rem;min-width:0;text-align:center}
@@ -267,6 +268,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-inspector-health,.block-initiative-app.bi-workspace .bi-inspector-condition{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.55rem 0;border-top:1px solid var(--bi-line);border-bottom:1px solid var(--bi-line);font-size:.8rem}
 .block-initiative-app.bi-workspace .bi-inspector-health>strong{font-size:1rem;margin-left:auto}
 .block-initiative-app.bi-workspace .bi-inspector-health>button,.block-initiative-app.bi-workspace .bi-inspector-condition>button{margin-left:auto}
+.block-initiative-app.bi-workspace .bi-inspector-condition{align-items:flex-start}
 .block-initiative-app.bi-workspace .bi-inspector-section-label{font-size:.8rem}
 .block-initiative-app.bi-workspace .bi-inspector-ac{display:grid;grid-template-columns:repeat(auto-fit,minmax(3rem,1fr));gap:.35rem}
 .block-initiative-app.bi-workspace .bi-inspector-ac>div{display:grid;text-align:center;gap:.2rem;min-height:3.1rem;align-content:center;border:1px solid var(--bi-line);background:var(--bi-raised);border-radius:.4rem;padding:.3rem .15rem}

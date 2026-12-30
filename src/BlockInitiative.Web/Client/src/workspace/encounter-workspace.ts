@@ -185,7 +185,8 @@ export function initializeEncounterWorkspace(): void {
         for (const card of cards) {
             const focused = card === selected;
             card.classList.toggle("bi-inspected", focused);
-            card.querySelector("[data-action='inspect-combatant']")?.setAttribute("aria-pressed", String(focused));
+            const inspect=card.querySelector<HTMLButtonElement>("[data-action='inspect-combatant']");
+            if(inspect){inspect.setAttribute("aria-pressed",String(focused));inspect.textContent=focused?"Selected":"Details";}
         }
         const selectedName=selectedId?byId.get(selectedId)?.name??null:null;
         const inspectorTitle=inspector.querySelector<HTMLElement>(".bi-inspector-header h3");

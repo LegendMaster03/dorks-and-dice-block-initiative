@@ -170,6 +170,9 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await inspector.getByText("A target must obey the command on a failed save.").waitFor();
  await runner.getByRole("button",{name:"Inspect Test Mage"}).click();
  await inspector.getByText("Arcane Bolt",{exact:true}).waitFor();
+ assert.equal(await runner.getByRole("button",{name:"Inspect Test Mage"}).innerText(),"Selected");
+ assert.equal(await runner.getByRole("button",{name:"Inspect Mira"}).innerText(),"Details");
+ assert.equal(await inspector.locator(".bi-inspector-header h3").innerText(),"Test Mage");
  // A taller turn header must not cover the inspector or its section links.
  await page.evaluate(()=>{
    const title=document.querySelector(".bi-workspace-title");
