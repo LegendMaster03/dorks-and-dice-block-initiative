@@ -313,9 +313,11 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-reference-roll-result{display:block;min-width:0;font-size:.78rem;overflow-wrap:anywhere;color:var(--bi-accent)}
 .block-initiative-app.bi-workspace .bi-reference-roll-result:empty{display:none}
 /* A docked inspector scrolls independently on a laptop, keeping initiative
- * and turn controls in view even for a creature with a long reference. */
+ * and turn controls in view even for a creature with a long reference.
+ * Its height must remain stable when switching from a long to a short
+ * statblock; shrinking the page can move a clicked control under the mouse. */
 @media(min-width:851px){
- .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{max-height:calc(100dvh - var(--bi-sticky-top) - var(--bi-turn-toolbar-height,6rem) - .75rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{height:max(10rem,calc(100dvh - var(--bi-sticky-top) - var(--bi-turn-toolbar-height,6rem) - .75rem));overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
  .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-inspector-toolbar{position:sticky;top:0;z-index:3;margin:-.85rem -.85rem .35rem;padding:.85rem .85rem .35rem}
 }
  .block-initiative-app.bi-workspace .bi-inspector-condition-references{display:grid;gap:.35rem;min-width:0;flex:1 1 8rem}

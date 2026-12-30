@@ -232,8 +232,11 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
 
 
  await page.screenshot({path:"/tmp/bi-dm-five-1366.png",fullPage:false});
+ const dockHeight=await inspector.evaluate(el=>el.getBoundingClientRect().height);
  await runner.getByRole("button",{name:"Inspect Guard"}).click();
  await inspector.getByText("Hold the entrance.",{exact:true}).waitFor();
+ assert.equal(await inspector.evaluate(el=>el.getBoundingClientRect().height),dockHeight,
+   "Selecting a shorter reference must not collapse the docked inspector and move controls.");
  assert.match(await inspector.innerText(),/DM-controlled combat reference/);
  await inspector.getByRole("button",{name:/Roll Shortspear · Melee · Strength · 1 hand attack/}).click();
  await inspector.getByRole("button",{name:/Roll Shortspear · Melee · Strength · 1 hand damage/}).click();
