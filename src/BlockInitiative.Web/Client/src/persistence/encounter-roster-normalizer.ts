@@ -138,6 +138,7 @@ function normalizeCombatant(
             stringOrEmpty(item.touchArmorClass),
         flatFootedArmorClass:
             stringOrEmpty(item.flatFootedArmorClass),
+        exposedTouchArmorClass: stringOrEmpty(item.exposedTouchArmorClass),
         blockType:
             item.blockType === "kaiju"
                 ? "kaiju"

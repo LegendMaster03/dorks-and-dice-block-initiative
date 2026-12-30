@@ -54,7 +54,7 @@ test("setup initiative modifier is restored to the primary Mod column after comb
     assert.doesNotMatch(source, /primaryFieldsReady === "true"\) continue/);
 });
 
-test("setup exposes all three AC values for players, monsters, and Kaiju", async () => {
+test("setup exposes all four AC profiles for players, monsters, and Kaiju", async () => {
     const testDirectory = path.dirname(fileURLToPath(import.meta.url));
     const source = await readFile(
         path.resolve(
@@ -73,12 +73,12 @@ test("setup exposes all three AC values for players, monsters, and Kaiju", async
     assert.match(source, /setup-armor-class/);
     assert.match(source, /setup-touch-armor-class/);
     assert.match(source, /setup-flat-footed-armor-class/);
-    assert.match(source, /AC \/ Touch \/ Flat-Footed/);
+    assert.match(source, /bi-setup-ac-profiles/);
+    assert.match(source, /bi-setup-ac-profile-fields/);
+    assert.match(source, /setup-exposed-touch-armor-class/);
     assert.match(source, /isPlayer = card\.dataset\.alliance === "players"/);
     assert.match(source, /if \(!isPlayer && !sourcePanel\)/);
-    assert.match(
-        source,
-        /\.bi-setup-ac-group\{display:grid;grid-template-columns:4\.25rem 4\.25rem 5\.5rem/);
+    assert.match(source, /definition.quickStat === "armor-class" \? group : profileFields/);
     assert.match(quickStats, /"touch-armor-class"/);
     assert.match(quickStats, /"flat-footed-armor-class"/);
     assert.match(quickStats, /"Touch AC"/);
@@ -446,7 +446,8 @@ test("manual armor class fields are numeric while speed remains descriptive move
         path.resolve(testDirectory, "../src/encounter-setup-polish-ui.ts"),
         "utf8");
 
-    assert.match(quickStats, /numberEntryField\("AC", "armor-class"/);
+    assert.match(quickStats, /numberEntryField\("Standard AC", "armor-class"/);
+    assert.match(quickStats, /numberEntryField\("Exposed Touch AC", "exposed-touch-armor-class"/);
     assert.match(quickStats, /numberEntryField\("Touch AC", "touch-armor-class"/);
     assert.match(quickStats, /numberEntryField\("Flat-Footed AC", "flat-footed-armor-class"/);
     assert.match(quickStats, /textEntryField\("Speed", "speed", "e\.g\. 30 ft\., fly 60 ft\."/);

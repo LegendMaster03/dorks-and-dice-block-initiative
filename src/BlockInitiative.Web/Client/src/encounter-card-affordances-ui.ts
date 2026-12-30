@@ -6,7 +6,7 @@
 
 import { isOutOfCombat, participationChanged, setOutOfCombat } from "./combatant-participation";
 import { isEncounterRunnerMutationLocked } from "./application/runner-session-events";
-import { mountEncounterCardSlot } from "./encounter-card-renderer";
+import { getEncounterCardSlot, mountEncounterCardSlot } from "./encounter-card-renderer";
 import { ensureRunnerConditionEditor } from "./conditions/condition-tracking-ui";
 import { registerAfterRender, requestEnhancement } from "./render-lifecycle";
 
@@ -175,31 +175,56 @@ function refreshConditionPresentation(card: HTMLElement): void {
     }
 
     let summary = card.querySelector<HTMLElement>(":scope > .bi-card-condition-summary");
-    if (!conditionButtons.length) {
-        summary?.remove();
-        return;
-    }
-
     if (!summary) {
         summary = document.createElement("div");
         summary.className = "bi-card-condition-summary";
     }
     mountEncounterCardSlot(card, "condition-summary", summary);
 
-    const signature = conditionButtons.map(button => button.textContent ?? "").join("\u0000");
+    const signature = conditionButtons.map(button => `${button.dataset.conditionId}:${button.textContent}`).join("\u0000");
     if (summary.dataset.conditionSummarySignature === signature) return;
     summary.dataset.conditionSummarySignature = signature;
-    summary.replaceChildren(...conditionButtons.map(button => {
-        const chip = document.createElement("span");
+    const openMenu = () => {
+        if (card.closest(".bi-stats-hidden")) return false;
+        if (menu.hidden) card.querySelector<HTMLButtonElement>(".bi-card-context-trigger")?.click();
+        return !menu.hidden;
+    };
+    const chips = conditionButtons.map(button => {
+        const chip = document.createElement("button");
+        chip.type = "button";
         chip.className = "bi-card-condition-chip";
         chip.dataset.conditionTone = conditionTone(button.textContent ?? "");
         chip.textContent = button.textContent ?? "Condition";
+        chip.title = "Manage this condition";
+        chip.onclick = event => {
+            event.stopPropagation();
+            if (!openMenu()) return;
+            const current = Array.from(menu.querySelectorAll<HTMLButtonElement>(".bi-condition-chip"))
+                .find(candidate => candidate.dataset.conditionId === button.dataset.conditionId);
+            if (current) {
+                current.click();
+                current.focus();
+            }
+        };
         return chip;
-    }));
+    });
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "bi-quick-condition-add";
+    add.textContent = "+";
+    add.title = "Track a condition";
+    add.setAttribute("aria-label", `Add condition to ${card.querySelector(".bi-runner-member-identity strong")?.textContent ?? "combatant"}`);
+    add.onclick = event => {
+        event.stopPropagation();
+        if (!openMenu()) return;
+        menu.querySelector<HTMLButtonElement>(".bi-condition-add")?.click();
+    };
+    summary.replaceChildren(...chips, add);
+
 }
 
 function suppressDuplicateInitiativeFact(card: HTMLElement): void {
-    for (const fact of card.querySelectorAll<HTMLElement>(".bi-quick-fact")) {
+    for (const fact of getEncounterCardSlot(card, "quick-stats")?.querySelectorAll<HTMLElement>(".bi-quick-fact") ?? []) {
         if (/^Init\s/i.test(fact.textContent?.trim() ?? "")) fact.hidden = true;
     }
 }

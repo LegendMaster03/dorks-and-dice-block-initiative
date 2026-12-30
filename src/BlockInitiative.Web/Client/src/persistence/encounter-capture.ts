@@ -218,6 +218,7 @@ function captureCombatant(card: HTMLElement): SavedCombatant {
                 card,
                 "setup-flat-footed-armor-class",
                 "flat-footed-armor-class"),
+        exposedTouchArmorClass: captureArmorClass(card, "setup-exposed-touch-armor-class", "exposed-touch-armor-class"),
         blockType,
         controllerId:
             card.querySelector<HTMLSelectElement>(

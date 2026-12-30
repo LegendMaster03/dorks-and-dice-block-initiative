@@ -51,7 +51,7 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
     <header class="bi-grid">
       <div>
         <h2 class="h4 mb-1">Block Initiative</h2>
-        <p class="mb-1">Build the encounter roster, derive turn blocks, then run combat from one screen.</p>
+        <p class="mb-1">Set up the encounter, choose an initiative mode, and run combat.</p>
         <p class="bi-muted mb-0" data-role="host-status"></p>
       </div>
       <details data-role="initiative-guide">
@@ -71,7 +71,7 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
     </header>
     <section class="bi-message bi-warning" data-role="hex-crawl-handoff" hidden></section>
     <section class="card card-body bi-grid" data-role="setup">
-      <div><h3 class="h5 mb-1">Set up the encounter</h3><div class="bi-muted">Only name and initiative are required for manual entries. Rules Core can fill monster data when available.</div></div>
+      <div><h3 class="h5 mb-1">Roster &amp; setup</h3><div class="bi-muted">Enter or roll initiative. Only the name and initiative result are required; additional combat stats are optional.</div></div>
       <div data-role="statblock-source-control" hidden><div class="bi-field">
         <label for="bi-statblock-source">Statblock source</label>
         <select id="bi-statblock-source" data-role="statblock-source" aria-describedby="bi-statblock-source-help"><option value="first-party-001">Dorks &amp; Dice</option></select>
@@ -96,7 +96,14 @@ export function mountApplicationShell(root: HTMLElement): HTMLElement {
         </section>
       </div>
       <details><summary>Other sides</summary><div class="bi-row mt-2"><span class="bi-muted">Add another side, then add Standard or Kaiju blocks within it.</span><button class="btn btn-sm btn-outline-secondary" data-action="add-other">+ Side</button></div><div class="bi-list mt-2" data-role="others"></div></details>
-      <div class="bi-row bi-primary"><div><strong data-role="setup-status">Enter at least two combatants.</strong><div class="bi-muted">You can edit and rebuild before or during combat.</div></div><button class="btn btn-primary" data-action="preview">Build initiative blocks</button></div>
+      <aside class="bi-setup-order-panel" data-role="setup-order-preview">
+        <h3>Turn order preview</h3>
+        <div data-role="setup-order-body" aria-live="polite"></div>
+        <div class="bi-setup-start"><div class="bi-muted" data-role="setup-status">Enter at least two combatants.</div>
+          <button class="btn btn-primary" data-action="preview">Build initiative blocks</button>
+          <small class="bi-muted">You can add and edit combatants during the encounter.</small>
+        </div>
+      </aside>
     </section>
     <section data-role="message" hidden></section>
     <section class="bi-grid" data-role="results"></section>`;

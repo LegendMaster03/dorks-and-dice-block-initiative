@@ -62,6 +62,7 @@ export type SavedCombatant = {
     armorClass: string;
     touchArmorClass: string;
     flatFootedArmorClass: string;
+    exposedTouchArmorClass?: string;
     blockType: CombatantBlockType;
     controllerId: string;
     rulesReference: string;

@@ -34,6 +34,7 @@ export function mergeMonsterCombatStats(
         touchArmorClass: override.touchArmorClass ?? base.touchArmorClass,
         flatFootedArmorClass:
             override.flatFootedArmorClass ?? base.flatFootedArmorClass,
+        exposedTouchArmorClass: override.exposedTouchArmorClass ?? base.exposedTouchArmorClass ?? null,
         maxHp: override.maxHp ?? base.maxHp,
         speed: override.speed ?? base.speed,
         initiativeModifier: override.initiativeModifier ?? base.initiativeModifier,

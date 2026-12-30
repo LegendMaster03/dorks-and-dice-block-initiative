@@ -8,6 +8,7 @@ import {
     TRACKER_LIMITS
 } from "../numeric-input-limits";
 import {
+    getEncounterCardSlot,
     mountEncounterCardState,
     removeEncounterCardState
 } from "../encounter-card-renderer";
@@ -96,9 +97,7 @@ export function syncStandardCombatState(
         return;
     }
 
-    let healthRow = card.querySelector<HTMLElement>(
-        ":scope > [data-card-slot='state'] > [data-card-state='health']"
-    );
+    let healthRow = getEncounterCardSlot(card, "state")?.querySelector<HTMLElement>(":scope > [data-card-state=\'health\']") ?? null;
     if (!healthRow) {
         healthRow = renderHealthRow(combatant, isActive);
         healthRow.classList.add("bi-integrated-health");

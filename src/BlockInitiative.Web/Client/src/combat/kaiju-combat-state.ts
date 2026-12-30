@@ -5,6 +5,7 @@
  */
 
 import {
+    getEncounterCardSlot,
     mountEncounterCardState,
     removeEncounterCardState
 } from "../encounter-card-renderer";
@@ -362,9 +363,7 @@ export function syncKaijuCombatState(
     const state = kaijuStates.get(combatant.id) ?? newKaijuState();
     kaijuStates.set(combatant.id, state);
 
-    let panel = card.querySelector<HTMLElement>(
-        ":scope > [data-card-slot='state'] > [data-card-state='kaiju']"
-    );
+    let panel = getEncounterCardSlot(card, "state")?.querySelector<HTMLElement>(":scope > [data-card-state=\'kaiju\']") ?? null;
 
     if (!panel) {
         panel = renderKaiju(
@@ -890,10 +889,10 @@ function requestKaijuCardRefresh(
     combatantId: string
 ): void {
     queueMicrotask(() => {
-        const panel = findRunnerCard(root, combatantId)
-            ?.querySelector<HTMLElement>(
-                ":scope > [data-card-slot='state'] > [data-card-state='kaiju']"
-            );
+        const card = findRunnerCard(root, combatantId);
+        const panel = card
+            ? getEncounterCardSlot(card, "state")?.querySelector<HTMLElement>(":scope > [data-card-state='kaiju']")
+            : null;
         const active = document.activeElement;
         if (panel?.contains(active)
             && (active instanceof HTMLInputElement

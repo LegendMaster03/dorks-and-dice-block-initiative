@@ -690,6 +690,7 @@ function restoreArmorClasses(
         combatant.flatFootedArmorClass ?? "",
         "setup-flat-footed-armor-class",
         "flat-footed-armor-class");
+    restoreArmorClass(card, combatant.exposedTouchArmorClass ?? "", "setup-exposed-touch-armor-class", "exposed-touch-armor-class");
 }
 
 function restoreArmorClass(
