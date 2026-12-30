@@ -110,6 +110,15 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await mage.locator('[data-field="name"]').fill("Test Mage");
  await mage.locator('[data-role="monster-results"]').getByText("Test Mage",{exact:true}).click();
  await mage.locator('[data-field="initiative"]').fill("8");
+ // A manual roster label must not reopen search results after focus moves
+ // into the editor, even if the debounced request returns later.
+ await setup.locator('[data-action="add-member"]').first().click();
+ const manualProbe=setup.locator('.bi-entry[data-alliance="enemies"]').last();
+ await manualProbe.locator('[data-field="name"]').fill("QA unmatched actor");
+ await manualProbe.locator('[data-field="initiative"]').fill("2");
+ await page.waitForTimeout(350);
+ assert.equal(await manualProbe.locator('[data-role="monster-results"]').isVisible(),false);
+ await manualProbe.locator('[data-action="remove"]').click();
  const manual=mage.locator("[data-quick-stats-setup]");
  if(!(await manual.evaluate(e=>e.open)))await manual.locator(":scope > summary").click();
  await manual.locator('[data-quick-stat="int-score"]').fill("18");

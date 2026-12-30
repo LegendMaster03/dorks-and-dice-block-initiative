@@ -141,10 +141,23 @@ export class MonsterRosterService {
                 180);
         });
 
-        input.addEventListener("blur", () => {
-            window.setTimeout(() => {
-                box.hidden = true;
-            }, 160);
+        const dismiss = () => {
+            if (timer !== null) window.clearTimeout(timer);
+            timer = null;
+            // Invalidate a pending response as well as hiding the current list.
+            // Otherwise a slow lookup can reopen over the next form field.
+            this.searchSequences.set(card, (this.searchSequences.get(card) ?? 0) + 1);
+            box.hidden = true;
+        };
+        const leaveSearch = (event: FocusEvent) => {
+            if (event.relatedTarget === input ||
+                (event.relatedTarget instanceof Node && box.contains(event.relatedTarget))) return;
+            dismiss();
+        };
+        input.addEventListener("blur", leaveSearch);
+        box.addEventListener("focusout", leaveSearch);
+        input.addEventListener("keydown", event => {
+            if (event.key === "Escape") dismiss();
         });
     }
 
