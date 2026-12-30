@@ -253,6 +253,11 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-standard-workspace .bi-runner-member-identity{border-left:2px solid var(--bi-side,var(--bi-line));padding-left:.35rem}
 .block-initiative-app.bi-workspace .bi-drop-indicator{background:var(--bi-accent);opacity:1;min-height:4px;margin:0 .25rem;z-index:2}
 .block-initiative-app.bi-workspace .bi-combatant-inspector{grid-area:inspector;position:sticky;top:6rem;min-width:0;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.65rem;padding:.85rem;scroll-margin-top:6rem}
+.block-initiative-app.bi-workspace .bi-inspector-toolbar{background:var(--bi-panel);padding-bottom:.4rem}
+.block-initiative-app.bi-workspace [data-role="inspector-navigation"]{display:flex;flex-wrap:wrap;gap:.25rem;margin:0 0 .35rem}
+.block-initiative-app.bi-workspace [data-role="inspector-navigation"][hidden]{display:none!important}
+.block-initiative-app.bi-workspace [data-role="inspector-navigation"] button{font-size:.72rem;padding:.22rem .36rem;white-space:normal;line-height:1.2}
+.block-initiative-app.bi-workspace [data-role="inspector-summary"],.block-initiative-app.bi-workspace .bi-reference-section,.block-initiative-app.bi-workspace .bi-reference-pools{scroll-margin-top:5rem}
 .block-initiative-app.bi-workspace .bi-inspector-header{display:flex;align-items:center;justify-content:space-between;gap:.3rem;margin:0 0 .75rem;padding:0 0 .55rem;border-bottom:1px solid var(--bi-line)}
 .block-initiative-app.bi-workspace .bi-combatant-inspector h3{font-size:.92rem;margin:0;font-weight:700}
 .block-initiative-app.bi-workspace .bi-encounter-workspace.bi-inspector-expanded{grid-template-areas:"title title advance" "notice notice notice" "nav controls controls" "nav hint hint" "nav blocks blocks" "inspector inspector inspector"}
@@ -308,6 +313,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
  * and turn controls in view even for a creature with a long reference. */
 @media(min-width:851px){
  .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{max-height:calc(100dvh - 7rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-inspector-toolbar{position:sticky;top:0;z-index:3}
 }
  .block-initiative-app.bi-workspace .bi-inspector-condition-references{display:grid;gap:.35rem;min-width:0;flex:1 1 8rem}
 .block-initiative-app.bi-workspace .bi-condition-reference{margin:0;min-width:0}

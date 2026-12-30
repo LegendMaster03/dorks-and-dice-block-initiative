@@ -1,3 +1,4 @@
+import { updateInspectorNavigation } from "./inspector-navigation.js";
 import { renderCombatFollowUps } from "../combat/combat-follow-up-ui.js";
 import { pruneFollowUps } from "../combat/combat-follow-ups.js";
 import { conditionsFor } from "../conditions/condition-model.js";
@@ -184,6 +185,7 @@ export function initializeEncounterWorkspace(): void {
             card.querySelector("[data-action='inspect-combatant']")?.setAttribute("aria-pressed", String(focused));
         }
         renderInspectorSummary(inspector, selected, selectedId ? byId.get(selectedId)?.name ?? null : null);
+        updateInspectorNavigation(inspector);
         inspector.hidden = !selected;
         const hiddenStats = root.classList.contains("bi-stats-hidden");
         if(title)renderCombatFollowUps(title,preview.response.orderedCombatants.map(actor=>({
@@ -293,7 +295,10 @@ function ensureInspector(runner: HTMLElement): HTMLElement {
     const host = document.createElement("div");
     host.dataset.role = "inspector-details";
     host.className = "bi-inspector-details";
-    inspector.append(header, summary, host);
+    const toolbar=document.createElement("div");toolbar.className="bi-inspector-toolbar";
+    const nav=document.createElement("nav");nav.dataset.role="inspector-navigation";nav.setAttribute("aria-label","Combatant reference sections");nav.hidden=true;
+    toolbar.append(header,nav);
+    inspector.append(toolbar, summary, host);
     runner.append(inspector);
     return inspector;
 }

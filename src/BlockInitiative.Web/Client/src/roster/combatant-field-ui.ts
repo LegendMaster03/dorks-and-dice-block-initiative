@@ -92,7 +92,7 @@ function enhance(root: HTMLElement): void {
                 assignment.className="bi-combatant-assignment";
                 const summary=document.createElement("summary");summary.textContent="Side / controller";
                 const body=document.createElement("div");body.className="bi-combatant-assignment-fields";
-                const note=document.createElement("small");note.textContent="Leave the side blank to use its roster side. Assign a controller only when it shares the controller’s turn.";
+                const note=document.createElement("small");note.textContent="Leave the side blank to use its roster side. Assign a controller only when this combatant follows another combatant’s initiative placement. Standard Initiative keeps separate turns.";
                 body.append(note,sideField,controllerField);assignment.append(summary,body);card.append(assignment);
                 sideInput.maxLength=120;sideInput.setAttribute("aria-label","Combat side override");
                 controllerInput.setAttribute("aria-label","Acts with controller");
