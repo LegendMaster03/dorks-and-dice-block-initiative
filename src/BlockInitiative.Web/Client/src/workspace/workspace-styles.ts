@@ -276,6 +276,39 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-inspector-details .bi-quick-abilities{grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.3rem}
 .block-initiative-app.bi-workspace .bi-inspector-details .bi-quick-ability{grid-template-columns:1.7rem 1.5rem minmax(1.5rem,1fr) minmax(1.5rem,1fr);gap:.12rem}
 .block-initiative-app.bi-workspace .bi-inspector-details .bi-quick-stats{border-top:0;padding-top:0}
+/* Reference content stays with the selected combatant, and explicit numeric
+ * rolls use the same button treatment as other encounter controls. */
+ .block-initiative-app.bi-workspace .bi-inline-rule-reference{margin:0;min-width:0}
+.block-initiative-app.bi-workspace .bi-inline-rule-body{display:grid;gap:.3rem;min-width:0;overflow-wrap:anywhere;padding:.4rem .3rem;border-left:2px solid var(--bi-line)}
+.block-initiative-app.bi-workspace .bi-reference-sections,.block-initiative-app.bi-workspace .bi-readonly-statblock{display:grid;gap:.6rem;min-width:0;margin-top:.45rem}
+.block-initiative-app.bi-workspace .bi-reference-section{min-width:0;border-top:1px solid var(--bi-line);padding-top:.45rem}
+.block-initiative-app.bi-workspace .bi-reference-section h4,.block-initiative-app.bi-workspace .bi-reference-heading{font-size:.85rem;font-weight:700;margin:.25rem 0 .3rem}
+.block-initiative-app.bi-workspace .bi-reference-entry{display:grid;gap:.18rem;margin:0 0 .55rem;font-size:.81rem;overflow-wrap:anywhere;min-width:0}
+.block-initiative-app.bi-workspace .bi-reference-entry>strong{color:inherit;font-size:.83rem}
+.block-initiative-app.bi-workspace .bi-reference-facts,.block-initiative-app.bi-workspace .bi-reference-rolls{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .6rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-reference-facts>span,.block-initiative-app.bi-workspace .bi-reference-rolls>span{min-width:0;font-size:.8rem;overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace .bi-reference-roll-mode{display:flex;gap:.45rem;align-items:center;font-size:.76rem;flex-wrap:wrap}
+.block-initiative-app.bi-workspace .bi-reference-roll-mode>select,.block-initiative-app.bi-workspace .bi-attack-roll-controls select{width:auto;max-width:100%;font-size:.76rem;padding:.2rem .35rem}
+.block-initiative-app.bi-workspace .btn.bi-reference-roll{padding:.15rem .3rem;font-size:.75rem;font-variant-numeric:tabular-nums;color:var(--bi-accent);min-width:0}
+.block-initiative-app.bi-workspace .bi-quick-ability>.bi-reference-roll{padding:.1rem;min-width:0;white-space:nowrap}
+.block-initiative-app.bi-workspace .bi-reference-roll-result{display:block;min-width:0;font-size:.78rem;overflow-wrap:anywhere;color:var(--bi-accent)}
+.block-initiative-app.bi-workspace .bi-reference-roll-result:empty{display:none}
+/* A docked inspector scrolls independently on a laptop, keeping initiative
+ * and turn controls in view even for a creature with a long reference. */
+@media(min-width:851px){
+ .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{max-height:calc(100dvh - 7rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+}
+ .block-initiative-app.bi-workspace .bi-inspector-condition-references{display:grid;gap:.35rem;min-width:0;flex:1 1 8rem}
+.block-initiative-app.bi-workspace .bi-condition-reference{margin:0;min-width:0}
+.block-initiative-app.bi-workspace .bi-condition-reference>summary{width:fit-content;max-width:100%;border:1px solid var(--bi-line);border-radius:.35rem;padding:.2rem .4rem;overflow-wrap:anywhere;font-weight:600}
+.block-initiative-app.bi-workspace .bi-condition-reference-body{display:grid;gap:.3rem;padding:.35rem 0;overflow-wrap:anywhere;font-size:.79rem}
+.block-initiative-app.bi-workspace .bi-reference-pools{display:grid;gap:.35rem;font-size:.8rem}
+.block-initiative-app.bi-workspace .bi-reference-pool{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;padding:.35rem;border:1px solid var(--bi-line);border-radius:.35rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-reference-pool>strong{flex-basis:100%;overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace .bi-reference-pool>output{font-variant-numeric:tabular-nums;font-weight:700;min-width:2.8rem;text-align:center}
+.block-initiative-app.bi-workspace .bi-reference-pool>small{flex-basis:100%}
+.block-initiative-app.bi-workspace .bi-native-saves{display:grid;gap:.25rem;font-size:.82rem}
+.block-initiative-app.bi-workspace .bi-reference-attacks{display:grid;gap:.45rem;padding-left:1.1rem;margin:.35rem 0}
 .block-initiative-app.bi-workspace .bi-inspector-details .bi-quick-defenses{overflow-wrap:anywhere}
 .block-initiative-app.bi-workspace .bi-inspector-details .bi-combat-grid,.block-initiative-app.bi-workspace .bi-inspector-details .bi-combat-controls{grid-template-columns:repeat(auto-fit,minmax(5rem,1fr))}
 .block-initiative-app.bi-workspace .bi-inspector-details ul{padding-left:1.2rem}

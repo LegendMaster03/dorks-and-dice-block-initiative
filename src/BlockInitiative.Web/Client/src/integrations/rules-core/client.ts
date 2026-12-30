@@ -38,10 +38,13 @@ export interface RulesCoreSearchMatch {
     category: string;
     /** Exact native catalog snapshot used to populate this match. */
     fingerprint: string | null;
+    presetId?: string;
+    level?: number;
+    referenceKind?: "native-preset" | "native-progression" | "legacy-reference" | "fixed";
 }
 
 interface NativeRulesetsResponse {
-    rulesets: Array<{ id: string; capabilities: { read: boolean; npcReferenceContractVersion?: number }; npcReferenceContractVersion?: number }>;
+    rulesets: Array<{ id: string; capabilities: { read: boolean; npcReferenceContractVersion?: number; combatantSearchContractVersion?: number }; npcReferenceContractVersion?: number }>;
 }
 
 interface NativeRulesPage {
@@ -72,7 +75,8 @@ export async function searchRulesCoreEntity(
     categories: readonly string[],
     query: string,
     limit: number,
-    rulesetId: StatblockSourceId = nativeRulesetId
+    rulesetId: StatblockSourceId = nativeRulesetId,
+    knownRuleset?: NativeRulesetsResponse["rulesets"][number]
 ): Promise<RulesCoreSearchMatch[]> {
     const term = query.trim();
     if (term.length < 2) return [];
@@ -80,7 +84,7 @@ export async function searchRulesCoreEntity(
         throw new Error("Rules Core searches can not exceed 200 characters.");
     }
     const pageSize = Math.max(1, Math.min(100, Math.trunc(limit) || 1));
-    const ruleset = (await listReadableRulesets()).find(item => item.id === rulesetId);
+    const ruleset = knownRuleset?.id === rulesetId ? knownRuleset : (await listReadableRulesets()).find(item => item.id === rulesetId);
     if (!ruleset) throw new Error("Rules Core has not loaded the selected ruleset.");
     const npcSupported = rulesetId === nativeRulesetId
         && (ruleset.npcReferenceContractVersion ?? ruleset.capabilities.npcReferenceContractVersion) === 1;
@@ -140,6 +144,40 @@ export async function getRulesCoreJson<T>(
     } catch {
         throw new Error(`${label} returned an unreadable response.`);
     }
+}
+
+/** A native combatant search returns presentation variants, not additional
+ * creature definitions. Older Core deployments retain their existing search. */
+export async function searchNativeCombatants(query: string, limit: number): Promise<RulesCoreSearchMatch[]> {
+    const term = query.trim();
+    if (term.length < 2) return [];
+    if (term.length > 200) throw new Error("Rules Core searches can not exceed 200 characters.");
+    const pageSize = Math.max(1, Math.min(100, Math.trunc(limit) || 1));
+    const ruleset = (await listReadableRulesets()).find(item => item.id === nativeRulesetId);
+    if (!ruleset) throw new Error("Rules Core has not loaded the selected ruleset.");
+    if (ruleset.capabilities.combatantSearchContractVersion !== 1)
+        return searchRulesCoreEntity(["monster", "originNpcPreset"], query, limit, nativeRulesetId, ruleset);
+    type Page = { contractVersion: number; rulesetId: string; fingerprint: string;
+        matches: { ruleId: string; name: string; referenceKind: RulesCoreSearchMatch["referenceKind"]; presetId?: string | null; level?: number | null }[] };
+    const [page, npcs] = await Promise.all([
+        getRulesCoreJson<Page>(`/api/consumer/v1/rulesets/${nativeRulesetId}/combatant-search?q=${encodeURIComponent(term)}&limit=${pageSize}&offset=0`, "Rules Core combatant search"),
+        searchRulesCoreEntity(["originNpcPreset"], query, pageSize, nativeRulesetId, ruleset)
+    ]);
+    if (page.contractVersion !== 1 || page.rulesetId !== nativeRulesetId || !fingerprintPattern.test(page.fingerprint)
+        || !Array.isArray(page.matches)) throw new Error("Rules Core returned invalid combatant search results.");
+    const monsters: RulesCoreSearchMatch[] = page.matches.flatMap(row => {
+        if (!row || !safeRuleId.test(row.ruleId) || !row.ruleId.startsWith("monster.")
+            || typeof row.name !== "string" || !row.name.trim()
+            || !["native-preset","native-progression","legacy-reference","fixed"].includes(row.referenceKind ?? "")) return [];
+        const level = row.level ?? undefined, presetId = row.presetId ?? undefined;
+        if (level !== undefined && (!Number.isInteger(level) || level < 1 || level > 1000)) return [];
+        if (row.referenceKind === "native-preset" && (!presetId || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(presetId) || level === undefined)) return [];
+        if (row.referenceKind !== "native-preset" && presetId) return [];
+        return [{id:`native:${nativeRulesetId}:${row.ruleId}`, rulesetId:nativeRulesetId, ruleId:row.ruleId,
+            displayName:row.name, category:"monster", fingerprint:page.fingerprint,
+            referenceKind:row.referenceKind, level, presetId}];
+    });
+    return [...monsters, ...npcs].slice(0, pageSize);
 }
 
 /** Retain navigation already recorded in old saves. Native API supplies no browser links. */

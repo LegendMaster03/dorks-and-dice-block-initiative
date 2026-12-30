@@ -20,6 +20,7 @@ import type {
     PreviewDetail,
     TurnStateDetail
 } from "./combat/combat-state-types";
+import { pruneReferenceUses } from "./combat/reference-resources.js";
 import { pruneLegendaryActionStates, syncLegendaryActionState } from "./combat/legendary-actions";
 import {
     findRunnerCard,
@@ -101,6 +102,7 @@ function enhanceCombatSetup(root: HTMLElement): void {
     pruneStandardCombatStates(activeIds);
     pruneKaijuCombatStates(activeIds);
     pruneLegendaryActionStates(activeIds);
+    pruneReferenceUses(activeIds);
 
     for (const card of cards) {
         const combatantId = card.dataset.id;

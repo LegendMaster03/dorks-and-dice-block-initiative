@@ -12,6 +12,9 @@ import {
 } from "./combatant-turn-markers";
 import { hasParticipant, isOutOfCombat, participationChanged, pruneOutOfCombat } from "./combatant-participation";
 import { renderEncounterAttack } from "./encounter-attack-rolls";
+import { renderReferencePools } from "./combat/reference-resources.js";
+import { createReferenceRollMode, createRollResult, referenceRollButton, renderReferenceSections } from "./combat/reference-display.js";
+import { displayRuleId, signedModifier } from "./roster/monster-reference-content.js";
 import { defenseRows, mergeMonsterCombatStats } from "./encounter-card-model";
 import { collectEncounterCards, getEncounterCardSlot, mountEncounterCardSlot, renderEncounterCard } from "./encounter-card-renderer";
 import { abilityKeys } from "./roster/monster-combat-stats";
@@ -344,7 +347,7 @@ function enhance(root: HTMLElement): void {
                 "Swarm footprint: " + displayFootprint(swarm.footprint),
                 ...(stats.referenceNotes ?? []).map(note => note.startsWith("Size: ") ? "Member " + note.toLowerCase() : note)]};
         }
-        paintQuickStats(row, combatant, stats, healthByCombatant.get(combatantId) ?? null);
+        paintQuickStats(row, combatant, stats, healthByCombatant.get(combatantId) ?? null, templateId);
     }
 }
 
@@ -500,9 +503,10 @@ function applyImportedPlaceholders(panel: HTMLElement, stats: MonsterCombatStats
 }
 
 function setPlaceholder(panel: HTMLElement, key: string, value: string | null): void {
-    if (!value) return;
     const input = panel.querySelector<HTMLInputElement>(`[data-quick-stat='${key}']`);
-    if (input && !input.value.trim()) input.placeholder = value;
+    if (!input) return;
+    input.dataset.defaultPlaceholder ??= input.placeholder;
+    if (!input.value.trim()) input.placeholder = value ?? input.dataset.defaultPlaceholder;
 }
 
 function syncTemplateHealth(card: HTMLElement, templateId: string, maxHp: number | null): void {
@@ -698,7 +702,8 @@ function paintQuickStats(
     row: HTMLElement,
     combatant: CombatantPreview | undefined,
     stats: MonsterCombatStats | null,
-    health: HealthSnapshot | null
+    health: HealthSnapshot | null,
+    templateId?: string
 ): void {
     const existing = getEncounterCardSlot(row, "quick-stats");
     const initiative = combatant?.initiativeModifier ?? stats?.initiativeModifier ?? null;
@@ -707,10 +712,12 @@ function paintQuickStats(
         return;
     }
 
-    const signature = JSON.stringify({ stats, initiative, health });
+    // HP and limited-use changes do not alter the statblock itself. Preserve
+    // open spell references, roll results, and focus during combat updates.
+    const signature = JSON.stringify({ stats, initiative, templateId });
     if (existing?.dataset.quickStatsSignature === signature) return;
 
-    const wasOpen = existing?.querySelector<HTMLDetailsElement>("details")?.open ?? false;
+    const wasOpen = existing?.querySelector<HTMLDetailsElement>("details")?.open ?? true;
     const panel = existing ?? document.createElement("section");
     panel.className = "bi-quick-stats";
     panel.dataset.quickStatsSignature = signature;
@@ -719,6 +726,7 @@ function paintQuickStats(
     const facts = document.createElement("div");
     facts.className = "bi-quick-facts";
     appendFact(facts, "AC", stats?.armorClass ?? null);
+    appendFact(facts, "Base AC", stats?.baseArmorClass ?? null);
     appendFact(
         facts,
         "Touch AC",
@@ -732,6 +740,16 @@ function paintQuickStats(
     appendFact(facts, "Init", initiative === null ? null : signed(initiative));
     if (facts.childElementCount) panel.append(facts);
 
+    if(stats?.referenceKind==="legacy-reference"){
+        const note=document.createElement("small");note.className="bi-muted";
+        note.textContent="Imported reference: original rules values; missing native AC profiles are not inferred.";
+        panel.append(note);
+    }
+    const rollResult=createRollResult(document);
+    if(stats && (abilityKeys.some(key=>stats.abilities[key].modifier!==null||stats.abilities[key].save!==null)
+        || Object.keys(stats.nativeSaves??{}).length || stats.referenceSections?.some(section=>section.entries.some(entry=>entry.rolls?.length)))) {
+        panel.append(createReferenceRollMode(document));
+    }
     if (stats && abilityKeys.some(key => stats.abilities[key].score !== null || stats.abilities[key].save !== null)) {
         const abilities = document.createElement("div");
         abilities.className = "bi-quick-abilities";
@@ -744,15 +762,28 @@ function paintQuickStats(
             name.textContent = key;
             const score = document.createElement("span");
             score.textContent = ability.score === null ? "—" : String(ability.score);
-            const modifier = document.createElement("span");
-            modifier.textContent = ability.modifier === null ? "—" : signed(ability.modifier);
-            const save = document.createElement("span");
-            save.textContent = ability.save === null ? "—" : signed(ability.save);
+            const blank=()=>{const span=document.createElement("span");span.textContent="—";return span;};
+            const modifier = ability.modifier===null?blank():referenceRollButton(document,`${key} ability check`,
+                {label:signedModifier(ability.modifier),modifier:ability.modifier},rollResult,panel);
+            const save = ability.save===null?blank():referenceRollButton(document,`${key} saving throw`,
+                {label:signedModifier(ability.save),modifier:ability.save},rollResult,panel);
             cell.append(name, score, modifier, save);
             abilities.append(cell);
         }
         panel.append(abilities);
     }
+    if(stats?.nativeSaves && Object.keys(stats.nativeSaves).length){
+        const saves=document.createElement("section");saves.className="bi-native-saves";
+        const label=document.createElement("strong");label.textContent="Saving throws";saves.append(label);
+        const list=document.createElement("div");list.className="bi-reference-rolls";
+        for(const [name,modifier] of Object.entries(stats.nativeSaves)){
+            const item=document.createElement("span");item.textContent=displayRuleId(name)+" ";
+            item.append(referenceRollButton(document,`${displayRuleId(name)} save`,{label:signedModifier(modifier),modifier},rollResult,panel));
+            list.append(item);
+        }
+        saves.append(list);panel.append(saves);
+    }
+    panel.append(rollResult);
 
     if (stats) {
         const defenses = document.createElement("div");
@@ -761,20 +792,38 @@ function paintQuickStats(
         if (defenses.childElementCount) panel.append(defenses);
     }
 
-    if (stats?.referenceNotes?.length || stats?.attacks?.length) {
+    if(stats?.referencePools?.length && combatant && templateId)panel.append(renderReferencePools(document,combatant.id,templateId,stats.referencePools));
+    if (stats?.referenceNotes?.length || stats?.attacks?.length || stats?.referenceSections?.length) {
         const notes = document.createElement("details");
         const summary = document.createElement("summary");
         summary.textContent = "Statblock details";
         notes.open = wasOpen;
         notes.append(summary);
-        const list = document.createElement("ul");
-        for (const attack of stats.attacks ?? []) list.append(renderEncounterAttack(document, attack, combatant?.name));
-        for (const value of stats.referenceNotes ?? []) {
-            const item = document.createElement("li");
-            item.textContent = value;
-            list.append(item);
+        if (stats.attacks?.length) {
+            const heading=document.createElement("h4");heading.textContent="Attacks"; heading.className="bi-reference-heading";
+            const list=document.createElement("ul");list.className="bi-reference-attacks";
+            for (const attack of stats.attacks) list.append(renderEncounterAttack(document, attack, combatant?.name));
+            notes.append(heading,list);
         }
-        notes.append(list);
+        if(stats.referenceSections?.length) {
+            const sections=stats.referenceSections.map(section=>({
+                ...section,
+                entries:section.entries.map(entry=>({...entry}))
+            }));
+            if(stats.referenceNotes?.some(value=>value.startsWith("Swarm"))){
+                const swarm=stats.referenceNotes.filter(value=>value.startsWith("Swarm"));
+                sections.unshift({title:"Swarm",entries:swarm.map(text=>({name:"",text}))});
+                const facts=sections.find(section=>section.title==="Creature particulars");
+                if(facts)facts.entries=facts.entries.map(entry=>entry.name==="Size"?{...entry,name:"Member size"}:entry);
+            }
+            notes.append(renderReferenceSections(document,sections,panel,true));
+        }else if(stats.referenceNotes?.length){
+            const list=document.createElement("ul");
+            for (const value of stats.referenceNotes) {
+                const item=document.createElement("li");item.textContent=value;list.append(item);
+            }
+            notes.append(list);
+        }
         panel.append(notes);
     }
 

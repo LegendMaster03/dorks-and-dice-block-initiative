@@ -135,6 +135,7 @@ export type SavedRunnerCombat = {
     standard: Record<string, SavedStandardRuntime>;
     kaiju: Record<string, SavedKaijuRuntime>;
     legendary: Record<string, SavedLegendaryActionsRuntime>;
+    referenceUses?: Record<string, import("../combat/reference-resources.js").ReferenceUseRuntime>;
 };
 
 export type SavedRulesCoreLink = {

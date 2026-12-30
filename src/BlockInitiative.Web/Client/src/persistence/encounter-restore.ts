@@ -5,6 +5,7 @@ import type { InitiativeTurnStateResponse } from "../api";
 import {
     restoreKaijuRuntimeMetadata
 } from "../combat/kaiju-combat-state";
+import { restoreReferenceUses } from "../combat/reference-resources.js";
 import { restoreLegendaryActionRuntime } from "../combat/legendary-actions";
 import { participationChanged, restoreOutOfCombat } from "../combatant-participation";
 import { restoreActedRounds } from "../combatant-turn-markers";
@@ -1106,6 +1107,7 @@ function restoreRunnerValues(
     const ordered =
         lastPreview?.response.orderedCombatants ?? [];
 
+    for(const [combatantId,runtime] of Object.entries(saved.referenceUses??{}))restoreReferenceUses(combatantId,runtime,root);
     for (const [combatantId, runtime] of Object.entries(saved.legendary)) {
         restoreLegendaryActionRuntime(combatantId, runtime, root);
     }

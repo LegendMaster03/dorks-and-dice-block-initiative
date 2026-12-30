@@ -10,6 +10,7 @@ export interface EncounterDamageDice {
 
 export interface EncounterAttack {
     id: string;
+    name?: string;
     modifier: number | null;
     damage: EncounterDamageDice[] | null;
     summary: string;
@@ -18,7 +19,7 @@ export interface EncounterAttack {
 /** No formula parsing, inferred bonuses, or partial damage rolls. */
 export function projectEncounterAttacks(
     accuracy: { profileId: string; modifier?: number }[],
-    profiles: { profileId: string; damageDice?: EncounterDamageDice[] }[]
+    profiles: { profileId: string; damageDice?: EncounterDamageDice[]; reachFeet?:number; normalRangeFeet?:number; maximumRangeFeet?:number }[]
 ): EncounterAttack[] {
     return accuracy.flatMap(entry => {
         if (!/^[a-z0-9][a-z0-9._-]{0,119}$/i.test(entry.profileId)
@@ -35,7 +36,10 @@ export function projectEncounterAttacks(
             damage ? "· " + damage.map(d => {
                 const formula = d.count ? `${d.count}d${d.faces}${d.staticModifier ? signed(d.staticModifier) : ""}` : d.staticModifier;
                 return `${formula} ${d.damageTypeId}`;
-            }).join(" + ") : null].filter(Boolean).join(" ");
+            }).join(" + ") : null,
+            matching.length===1 && Number.isFinite(matching[0].reachFeet) ? `· Reach ${matching[0].reachFeet} ft.` : null,
+            matching.length===1 && Number.isFinite(matching[0].normalRangeFeet) ? `· Range ${matching[0].normalRangeFeet}${Number.isFinite(matching[0].maximumRangeFeet)?"/"+matching[0].maximumRangeFeet:""} ft.` : null
+        ].filter(Boolean).join(" ");
         return [{ id: entry.profileId, modifier, damage, summary }];
     });
 }
@@ -57,6 +61,7 @@ export function resolveEncounterDamage(parts: EncounterDamageDice[], die = (face
 
 export function renderEncounterAttack(document: Document, attack: EncounterAttack, creatureName?: string): HTMLLIElement {
     const item = document.createElement("li");
+    const name = attack.name ?? attack.id;
     item.append(attack.summary);
     if (attack.modifier === null && !attack.damage) return item;
     const controls = document.createElement("div");
@@ -66,6 +71,7 @@ export function renderEncounterAttack(document: Document, attack: EncounterAttac
     const button = (text: string, label: string, run: () => string) => {
         const control = document.createElement("button");
         control.type = "button";
+        control.className = "btn bi-reference-roll";
         control.textContent = text;
         control.setAttribute("aria-label", label);
         control.addEventListener("click", () => { result.textContent = run(); });
@@ -74,7 +80,7 @@ export function renderEncounterAttack(document: Document, attack: EncounterAttac
     if (attack.modifier !== null) {
         const modifier = attack.modifier;
         const mode = document.createElement("select");
-        mode.setAttribute("aria-label", `${attack.id} roll mode`);
+        mode.setAttribute("aria-label", `${name} roll mode`);
         for (const value of D20_ROLL_MODES) {
             const option = document.createElement("option");
             option.value = value;
@@ -82,9 +88,9 @@ export function renderEncounterAttack(document: Document, attack: EncounterAttac
             mode.append(option);
         }
         controls.append(mode);
-        button("Roll attack", `Roll ${attack.id} attack`, () => {
+        button(signed(modifier), `Roll ${name} attack`, () => {
             const rolled = rollD20(normalizeD20RollMode(mode.value));
-            return `${attack.id}: ${formatD20Selection(rolled)} ${signed(modifier)} = ${rolled.selected + modifier}`;
+            return `${name}: ${formatD20Selection(rolled)} ${signed(modifier)} = ${rolled.selected + modifier}`;
         });
     }
     if (attack.damage) {
@@ -92,19 +98,20 @@ export function renderEncounterAttack(document: Document, attack: EncounterAttac
         let draft: EncounterDamageDraft | null = null;
         const send = document.createElement("button");
         send.type = "button";
+        send.className = "btn";
         send.textContent = "Send to Sheet";
         send.disabled = true;
-        send.setAttribute("aria-label", `Send ${attack.id} damage to Sheet`);
+        send.setAttribute("aria-label", `Send ${name} damage to Sheet`);
         const sent = document.createElement("span");
         sent.setAttribute("aria-live", "polite");
-        button("Roll damage", `Roll ${attack.id} damage`, () => {
+        button(damage.map(d=>d.count?`${d.count}d${d.faces}${d.staticModifier?signed(d.staticModifier):""}`:String(d.staticModifier)).join(" + "), `Roll ${name} damage`, () => {
             const damageRoll = resolveEncounterDamage(damage);
             const now = Date.now();
-            const action = [creatureName?.trim(), attack.id].filter(Boolean).join(" · ").slice(0, 160);
+            const action = [creatureName?.trim(), name].filter(Boolean).join(" · ").slice(0, 160);
             draft = parseEncounterDamageDraft({version: 1, action, parts: damageRoll, createdAt: now}, now);
             send.disabled = !draft;
             sent.textContent = "";
-            return `${attack.id}: ${damageRoll.map(part => part.display).join(" · ")}`;
+            return `${name}: ${damageRoll.map(part => part.display).join(" · ")}`;
         });
         send.addEventListener("click", () => {
             if (!draft) return;

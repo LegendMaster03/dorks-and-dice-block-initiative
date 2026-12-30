@@ -1,3 +1,5 @@
+import { conditionsFor } from "../conditions/condition-model.js";
+import { renderConditionReference } from "../conditions/condition-editor.js";
 /**
  * Presentation for the encounter workspace. Server responses still own the
  * order, current block, and round. The inspector presents the selected card's
@@ -168,6 +170,10 @@ export function initializeEncounterWorkspace(): void {
             if (expanded) inspector.scrollIntoView({ block: "nearest", behavior: "smooth" });
         };
         if (previousSelection && previousSelection !== selected) setEncounterCardDetailHost(previousSelection, null);
+        if (inspector.dataset.inspectedId !== selectedId) {
+            inspector.scrollTop = 0;
+            inspector.dataset.inspectedId = selectedId ?? "";
+        }
         previousSelection = selected;
         if (selected) setEncounterCardDetailHost(selected, host);
         for (const card of cards) {
@@ -379,7 +385,12 @@ function renderInspectorSummary(inspector: HTMLElement, card: HTMLElement | null
         trigger?.scrollIntoView({ block: "nearest" });
         trigger?.click();
     };
-    conditionRow.append(info, controls);
+    const tracked=conditionsFor(card.dataset.combatantId??"");
+    if(tracked.length){
+        const references=document.createElement("div");references.className="bi-inspector-condition-references";
+        for(const condition of tracked)references.append(renderConditionReference(condition));
+        conditionRow.append(references,controls);
+    }else conditionRow.append(info, controls);
     content.push(conditionRow);
     summary.replaceChildren(...content);
 }
