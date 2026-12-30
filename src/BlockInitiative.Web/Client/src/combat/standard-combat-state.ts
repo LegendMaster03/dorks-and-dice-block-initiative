@@ -57,7 +57,8 @@ export function ensureStandardCombatSetup(
     const panel = document.createElement("section");
     panel.className = "bi-combat-config";
     panel.dataset.combatSetup = "standard";
-    panel.innerHTML = `<strong>Encounter health</strong><div class="bi-note">Optional encounter-local HP; does not update a character sheet.</div><div class="bi-combat-grid mt-2"></div>`;
+    const heading=card.dataset.alliance==="players"?"Player encounter health":card.dataset.alliance==="enemies"?"Enemy health":"Encounter health";
+    panel.innerHTML = `<strong>${heading}</strong><div class="bi-note">Optional encounter-local HP; does not update a character sheet.</div><div class="bi-combat-grid mt-2"></div>`;
 
     const grid = panel.querySelector<HTMLElement>(".bi-combat-grid")!;
     grid.append(
