@@ -407,7 +407,6 @@ export function syncKaijuCombatState(
     if (!panel) {
         panel = renderKaiju(
             combatant.id,
-            combatant.name,
             state,
             isActive,
             root);
@@ -506,7 +505,6 @@ function renderSetupAreas(
 
 function renderKaiju(
     id: string,
-    name: string,
     state: KaijuState,
     active: boolean,
     root: HTMLElement
@@ -522,10 +520,6 @@ function renderKaiju(
     head.className = "bi-row";
 
     const title = document.createElement("div");
-    const heading = document.createElement("h5");
-    heading.className = "h6 mb-1";
-    heading.textContent = name;
-
     const phase = document.createElement("div");
     phase.className = "bi-muted";
     phase.textContent = state.behaviourPhase
@@ -737,7 +731,7 @@ function renderKaiju(
             })
         );
 
-        row.append(controls);
+        rowHead.after(controls);
         if (area.exploitedOverride !== "auto") flags.append(statusBadge("DM override"));
         const override = overrideField("Exploited override", area.exploitedOverride, value => {
             area.exploitedOverride = value;

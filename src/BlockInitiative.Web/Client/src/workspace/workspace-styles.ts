@@ -334,7 +334,7 @@ export function installWorkspaceStyles(documentRef: Document): void {
  * statblock; shrinking the page can move a clicked control under the mouse. */
 @media(min-width:851px){
  .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-combatant-inspector{height:max(10rem,calc(100dvh - var(--bi-sticky-top) - var(--bi-turn-toolbar-height,6rem) - .75rem));overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
- .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-inspector-toolbar{position:sticky;top:0;z-index:3;margin:-.85rem -.85rem .35rem;padding:.85rem .85rem .35rem}
+ .block-initiative-app.bi-workspace .bi-encounter-workspace:not(.bi-inspector-expanded) .bi-inspector-toolbar{position:sticky;top:-.85rem;z-index:3;margin:-.85rem -.85rem .35rem;padding:.85rem .85rem .35rem}
 }
  .block-initiative-app.bi-workspace .bi-inspector-condition-references{display:grid;gap:.35rem;min-width:0;flex:1 1 8rem}
 .block-initiative-app.bi-workspace .bi-condition-reference{margin:0;min-width:0}
