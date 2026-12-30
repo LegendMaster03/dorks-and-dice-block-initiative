@@ -531,7 +531,7 @@ export class RosterController {
         this.refreshControllers();
         this.changed();
 
-        if (focus) {
+        if (focus && !this.options.shell.closest("[data-restoring-roster=true]")) {
             this.field<HTMLInputElement>(
                 card,
                 "name").focus();

@@ -109,41 +109,48 @@ export class EncounterRestoreSession {
         try {
             setInitiativeMode(
                 this.saved.initiativeMode);
-            clearRoster(this.root);
-            const legacySharedMode =
-                this.saved.groupMode === "shared";
-            restoreGroupMode(this.root, this.saved.groupMode);
+            // Recreating saved rows uses the existing button handlers. Suppress
+            // their interactive focus behavior during synchronous reconstruction.
+            this.root.dataset.restoringRoster = "true";
+            try {
+                clearRoster(this.root);
+                const legacySharedMode =
+                    this.saved.groupMode === "shared";
+                restoreGroupMode(this.root, this.saved.groupMode);
 
-            for (const combatant of this.saved.players) {
-                const card = clickForNewCard(
-                    this.root.querySelector<HTMLButtonElement>(
-                        "[data-action='add-player']"),
-                    this.root.querySelector<HTMLElement>(
-                        "[data-role='players']"));
-                if (card) applyCombatantBase(card, combatant);
+                for (const combatant of this.saved.players) {
+                    const card = clickForNewCard(
+                        this.root.querySelector<HTMLButtonElement>(
+                            "[data-action='add-player']"),
+                        this.root.querySelector<HTMLElement>(
+                            "[data-role='players']"));
+                    if (card) applyCombatantBase(card, combatant);
+                }
+
+                for (const group of this.saved.enemyGroups) {
+                    restoreEnemyGroup(
+                        this.root,
+                        group,
+                        legacySharedMode);
+                }
+
+                for (const combatant of this.saved.kaiju) {
+                    const card = clickForNewCard(
+                        this.root.querySelector<HTMLButtonElement>(
+                            "[data-action='add-kaiju']"),
+                        this.root.querySelector<HTMLElement>(
+                            "[data-role='kaiju-list']"));
+                    if (card) applyCombatantBase(card, combatant);
+                }
+
+                for (const side of this.saved.otherSides) {
+                    restoreOtherSide(this.root, side);
+                }
+
+                restoreControllerOptions(this.root, this.saved);
+            } finally {
+                delete this.root.dataset.restoringRoster;
             }
-
-            for (const group of this.saved.enemyGroups) {
-                restoreEnemyGroup(
-                    this.root,
-                    group,
-                    legacySharedMode);
-            }
-
-            for (const combatant of this.saved.kaiju) {
-                const card = clickForNewCard(
-                    this.root.querySelector<HTMLButtonElement>(
-                        "[data-action='add-kaiju']"),
-                    this.root.querySelector<HTMLElement>(
-                        "[data-role='kaiju-list']"));
-                if (card) applyCombatantBase(card, combatant);
-            }
-
-            for (const side of this.saved.otherSides) {
-                restoreOtherSide(this.root, side);
-            }
-
-            restoreControllerOptions(this.root, this.saved);
 
             // Several fields are introduced by post-render enhancements.
             // Let those controls mount before restoring their runtime values.

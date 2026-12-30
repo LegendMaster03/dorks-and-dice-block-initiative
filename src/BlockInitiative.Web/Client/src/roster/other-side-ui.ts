@@ -126,7 +126,8 @@ function createSide(root: HTMLElement, sourceButton: HTMLButtonElement): HTMLEle
     const count = others.querySelectorAll(":scope > .bi-other-side").length + 1;
     const side = createSideShell(others, `Other side ${count}`);
     createBlock(root, side, sourceButton, "standard", false);
-    side.querySelector<HTMLInputElement>("[data-role='side-name']")?.focus();
+    if (root.dataset.restoringRoster !== "true")
+        side.querySelector<HTMLInputElement>("[data-role='side-name']")?.focus();
     return side;
 }
 
@@ -220,7 +221,8 @@ function spawnMember(
     }
     card.dataset.groupId = block.dataset.groupId ?? "";
     updateSideIdentity(side);
-    if (focus) card.querySelector<HTMLInputElement>("[data-field='name']")?.focus();
+    if (focus && root.dataset.restoringRoster !== "true")
+        card.querySelector<HTMLInputElement>("[data-field='name']")?.focus();
     schedule(root);
     return card;
 }
