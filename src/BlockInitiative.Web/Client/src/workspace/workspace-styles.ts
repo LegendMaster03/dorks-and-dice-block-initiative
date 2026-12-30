@@ -95,6 +95,9 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace .bi-mode-example-side.adversaries{color:var(--bi-adversaries)}
 .block-initiative-app.bi-workspace .bi-mode-example-side.shared-turn{border:1px solid currentColor;border-radius:.35rem;padding:.2rem}
 .block-initiative-app.bi-workspace .bi-mode-example-side>span{display:grid;place-items:center;width:1.55rem;height:1.55rem;border:1px solid currentColor;border-radius:.25rem;background:var(--bi-panel);font-size:.82rem;font-weight:700}
+/* Keep search settings alongside the roster entries that use them. */
+.block-initiative-app.bi-workspace .bi-monster-source{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center}
+@media(max-width:800px){.block-initiative-app.bi-workspace .bi-monster-source{grid-template-columns:minmax(0,1fr)}}
 .block-initiative-app.bi-workspace .bi-side,.block-initiative-app.bi-workspace .bi-tactical-group{background:var(--bi-panel);border-color:var(--bi-line)}
 .block-initiative-app.bi-workspace .bi-side-head{background:var(--bi-raised);border-radius:.55rem .55rem 0 0}
 .block-initiative-app.bi-workspace .bi-side-head:has([data-action="add-player"]) strong{color:var(--bi-party)}
@@ -295,11 +298,12 @@ export function installWorkspaceStyles(documentRef: Document): void {
 .block-initiative-app.bi-workspace summary:focus-visible{outline:2px solid var(--bi-accent);outline-offset:2px}
 /* Keep the reference source and its lazy-loaded disclosure together, outside
  * the primary roster grid so they cannot shift the name or numeric inputs. */
-.block-initiative-app.bi-workspace .bi-roster-reference{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .65rem;min-width:0}
+.block-initiative-app.bi-workspace .bi-roster-reference{grid-column:1/-1;display:grid;grid-template-columns:fit-content(9rem) minmax(0,1fr);align-items:start;gap:.4rem .65rem;min-width:0}
 .block-initiative-app.bi-workspace .bi-roster-reference:not(:has(>:not([hidden]))){display:none}
-.block-initiative-app.bi-workspace .bi-roster-reference>.bi-scaled-statblock{width:auto;max-width:100%}
-.block-initiative-app.bi-workspace .bi-roster-reference>.bi-scaled-statblock:has(details[open]){flex:1 0 100%}
-.block-initiative-app.bi-workspace .bi-roster-reference [data-open-saved-reference],.block-initiative-app.bi-workspace .bi-roster-reference summary{display:inline-flex;align-items:center;list-style:none;width:max-content;max-width:100%;overflow-wrap:anywhere;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.35rem;padding:.3rem .5rem;font:inherit;font-weight:600;font-size:.76rem;line-height:1.45;color:inherit;cursor:pointer}
+.block-initiative-app.bi-workspace .bi-roster-reference>[data-role="selected-statblock-source"]{grid-column:1;grid-row:1;min-width:0;padding-top:.35rem;overflow-wrap:anywhere}
+.block-initiative-app.bi-workspace .bi-roster-reference>.bi-scaled-statblock{grid-column:2;grid-row:1;width:100%;min-width:0;max-width:100%}
+.block-initiative-app.bi-workspace .bi-roster-reference details{margin:0;min-width:0}
+.block-initiative-app.bi-workspace .bi-roster-reference [data-open-saved-reference],.block-initiative-app.bi-workspace .bi-roster-reference summary{display:flex;align-items:center;list-style:none;width:max-content;max-width:100%;overflow-wrap:anywhere;background:var(--bi-panel);border:1px solid var(--bi-line);border-radius:.35rem;padding:.3rem .5rem;font:inherit;font-weight:600;font-size:.76rem;line-height:1.45;color:inherit;cursor:pointer}
 .block-initiative-app.bi-workspace .bi-roster-reference [data-open-saved-reference]::after,.block-initiative-app.bi-workspace .bi-roster-reference summary::after{content:" +";margin-left:.35rem;color:var(--bi-accent)}
 .block-initiative-app.bi-workspace .bi-roster-reference details[open]>summary::after{content:" −"}
 .block-initiative-app.bi-workspace .bi-roster-reference [data-open-saved-reference]:hover,.block-initiative-app.bi-workspace .bi-roster-reference summary:hover{background:var(--bi-raised)}

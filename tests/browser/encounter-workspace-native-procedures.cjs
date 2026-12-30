@@ -36,6 +36,10 @@ const {chromium}=client("playwright");
  });
  await page.goto(base);
  const setup=page.locator('[data-role="setup"]');
+ const sourceControl=setup.locator("[data-role='statblock-source-control']");
+ await sourceControl.waitFor({state:"visible"});
+ assert.equal(await sourceControl.evaluate(el=>Boolean(el.previousElementSibling?.querySelector("[data-role='players']")) && Boolean(el.nextElementSibling?.querySelector("[data-role='enemy-groups']"))),true,"Monster search source appears between players and enemies");
+
  const player=setup.locator('.bi-entry[data-alliance="players"]').first();
  await player.locator('[data-field="name"]').fill("Mira");
  await player.locator('[data-field="initiative"]').fill("20");
@@ -67,6 +71,22 @@ const {chromium}=client("playwright");
      if(width>920){
        assert.ok(Math.abs(layout.name.top-layout.modifier.top)<=1,"Native name and modifier align");
        assert.ok(layout.source.right<=layout.button.left+1,"Disclosure follows its source");
+     }
+     if(disclosure==="summary"){
+       const summary=reference.locator("details > summary");
+       const before=await summary.evaluate(el=>{
+         const rect=el.getBoundingClientRect();
+         return {x:rect.left,y:rect.top+window.scrollY,width:rect.width,height:rect.height};
+       });
+       await summary.click();
+       const after=await summary.evaluate(el=>{
+         const rect=el.getBoundingClientRect();
+         return {x:rect.left,y:rect.top+window.scrollY,width:rect.width,height:rect.height};
+       });
+       for(const key of Object.keys(before))assert.ok(Math.abs(before[key]-after[key])<=1,`Disclosure ${key} changed when expanded at ${width}px / ${theme}`);
+       const bounds=await reference.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth}));
+       assert.ok(bounds.scrollWidth<=bounds.width+1,"Expanded reference stays within the roster");
+       await summary.click();
      }
       if(width===1363 && process.env.BI_REFERENCE_SCREENSHOTS && disclosure.includes("data-open")) {
         await enemy.screenshot({path:process.env.BI_REFERENCE_SCREENSHOTS+"/statblock-"+theme+".png"});
@@ -110,8 +130,17 @@ const {chromium}=client("playwright");
  const savedReference=reference.locator("[data-open-saved-reference]");
  await savedReference.waitFor();
  await verifyReference("[data-open-saved-reference]");
+ const savedPosition=await savedReference.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return {x:r.left,y:r.top+window.scrollY,width:r.width,height:r.height};
+ });
  await savedReference.click();
  await reference.locator("details[open] > summary").waitFor();
+ const hydratedPosition=await reference.locator("details[open] > summary").evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return {x:r.left,y:r.top+window.scrollY,width:r.width,height:r.height};
+ });
+ for(const key of Object.keys(savedPosition))assert.ok(Math.abs(savedPosition[key]-hydratedPosition[key])<=1,`Saved disclosure ${key} changed when opened`);
  assert.match(await reference.innerText(),/Level 2/);
  assert.equal(await reference.locator("details > summary").evaluate(e=>e===document.activeElement),true);
  await reference.locator("details > summary").click();

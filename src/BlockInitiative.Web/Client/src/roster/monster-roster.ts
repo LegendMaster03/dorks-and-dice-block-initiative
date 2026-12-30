@@ -81,7 +81,7 @@ export class MonsterRosterService {
                     open.remove();
                     this.renderReferenceOptions(card, controls, template);
                     controls.querySelector("details")?.setAttribute("open", "");
-                    controls.querySelector("summary")?.focus();
+                    controls.querySelector("summary")?.focus({ preventScroll: true });
                 } catch (error) {
                     this.callbacks.showError(error);
                 } finally {
