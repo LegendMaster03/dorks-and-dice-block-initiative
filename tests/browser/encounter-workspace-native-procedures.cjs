@@ -43,6 +43,30 @@ const {chromium}=client("playwright");
  await enemy.locator('[data-field="name"]').fill("Wolf");
  await enemy.locator('[data-role="monster-results"] button').first().click();
  await enemy.locator('[data-field="initiative"]').fill("10");
+ const reference=enemy.locator(".bi-roster-reference");
+ async function verifyReference(disclosure){
+   for (const width of [1440,1363,800,390,320]) {
+     await page.setViewportSize({width,height:1000});
+     const layout=await reference.evaluate((el,selector)=>{
+       const button=el.querySelector(selector), source=el.querySelector("[data-role='selected-statblock-source']");
+       const row=el.closest(".bi-entry");
+       const name=row.querySelector("[data-field='name']"), modifier=row.querySelector("[data-field='modifier']");
+       const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height}};
+       const style=getComputedStyle(button);
+       return {button:rect(button),source:rect(source),name:rect(name),modifier:rect(modifier),radius:parseFloat(style.borderTopLeftRadius),fontWeight:style.fontWeight};
+     },disclosure);
+     assert.ok(layout.radius>0 && Number(layout.fontWeight)>=600,"Scaled statblock uses the disclosure style");
+     assert.ok(layout.button.left>=0 && layout.button.right<=width+1,"Reference disclosure remains inside viewport");
+     assert.ok(layout.source.top>=layout.name.bottom-1,"Source is beneath the main row");
+     assert.ok(layout.button.top>=layout.name.bottom-1,"Disclosure is beneath the main row");
+     if(width>920){
+       assert.ok(Math.abs(layout.name.top-layout.modifier.top)<=1,"Native name and modifier align");
+       assert.ok(layout.source.right<=layout.button.left+1,"Disclosure follows its source");
+     }
+   }
+   await page.setViewportSize({width:1440,height:1000});
+ }
+ await verifyReference("summary");
  const panel=enemy.locator('[data-role="combatant-procedure"]');
  await panel.getByLabel("Combatant type").selectOption("advanced");
  await panel.getByRole("button",{name:"Apply combatant type"}).click();
@@ -73,6 +97,15 @@ const {chromium}=client("playwright");
  await runner.getByRole("button",{name:"Add / edit combatants"}).click();
  assert.equal(await enemy.locator("input[data-combat-field='current-hp']").inputValue(),"6");
  assert.equal(await panel.getByLabel("Combatant type").isDisabled(),true);
+ const savedReference=reference.locator("[data-open-saved-reference]");
+ await savedReference.waitFor();
+ await verifyReference("[data-open-saved-reference]");
+ await savedReference.click();
+ await reference.locator("details[open] > summary").waitFor();
+ assert.match(await reference.innerText(),/Level 2/);
+ assert.equal(await reference.locator("details > summary").evaluate(e=>e===document.activeElement),true);
+ await reference.locator("details > summary").click();
+ await verifyReference("summary");
  await setup.locator('[data-action="preview"]').click();
  await runner.waitFor();
  assert.match(await wolf.innerText(),/6 \/ 14/);
