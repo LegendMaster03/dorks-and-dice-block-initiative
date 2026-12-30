@@ -108,6 +108,7 @@ export type SavedOtherSide = {
 export type SavedStandardRuntime = {
     currentHp: string;
     maxHp: string;
+    temporaryHp?: string;
 };
 
 export type SavedKaijuAreaRuntime = {
@@ -166,6 +167,7 @@ export type SavedEncounter = {
     outOfCombat?: string[];
     arrivalRounds?: Record<string,number>;
     followUps?: import("../combat/combat-follow-ups.js").CombatFollowUp[];
+    encounterNotebook?: import("../combat/encounter-notebook.js").EncounterNotebook;
     reorderRuntime: CombatantReorderRuntimeSnapshot;
 };
 

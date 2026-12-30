@@ -1,3 +1,4 @@
+import { normalizeEncounterNotebook } from "../combat/encounter-notebook.js";
 import { normalizeFollowUps } from "../combat/combat-follow-ups.js";
 /**
  * Validates and migrates browser-stored encounter snapshots into the current
@@ -131,6 +132,7 @@ export function normalizeSavedEncounter(
             ...players, ...kaiju, ...enemyGroups.flatMap(group => group.members),
             ...otherSides.flatMap(side => side.blocks.flatMap(block => block.members))
         ].map(combatant => combatant.id)),
+        encounterNotebook: normalizeEncounterNotebook(candidate.encounterNotebook),
         reorderRuntime:
             normalizeReorderRuntime(
                 candidate.reorderRuntime)

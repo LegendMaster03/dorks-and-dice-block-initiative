@@ -1,3 +1,4 @@
+import { renderEncounterNotebook } from "../combat/encounter-notebook-ui.js";
 import { updateInspectorNavigation } from "./inspector-navigation.js";
 import { renderCombatFollowUps } from "../combat/combat-follow-up-ui.js";
 import { pruneFollowUps } from "../combat/combat-follow-ups.js";
@@ -37,6 +38,7 @@ export function initializeEncounterWorkspace(): void {
     const update = (): void => {
         const setup = root.querySelector<HTMLElement>("[data-role='setup']");
         if (setup) {
+            renderEncounterNotebook(setup, false, true);
             const order = setup.querySelector<HTMLElement>("[data-role='setup-order-preview']");
             if (order) {
                 const visible = Array.from(setup.children).filter(child => child !== order
@@ -199,6 +201,7 @@ export function initializeEncounterWorkspace(): void {
             renderCombatFollowUps(title,preview.response.orderedCombatants.map(actor=>({
                 id:actor.id,name:actor.name,order:current.blocks.findIndex(block=>block.memberOrder.includes(actor.id))
             })),current.round,activeIndex,selectedId,hiddenStats);
+            renderEncounterNotebook(title, hiddenStats);
             // The follow-up queue can change the sticky turn header height.
             // Keep the docked inspector and turn list below it, not underneath.
             const measure=()=>{
@@ -340,7 +343,7 @@ function updateHealthBar(card: HTMLElement): void {
     const summary = card.querySelector<HTMLElement>(".bi-card-secondary-health [data-role='hp-summary']");
     const health = summary?.closest<HTMLElement>(".bi-card-secondary-health");
     if (!health) return;
-    const match = /^(-?\d+)\s*\/\s*(\d+)$/.exec(summary?.textContent?.trim() ?? "");
+    const match = /^(-?\d+)\s*\/\s*(\d+)$/.exec(summary?.dataset.baseHp ?? summary?.textContent?.trim() ?? "");
     health.classList.toggle("bi-has-health-bar", Boolean(match && Number(match[2]) > 0));
     if (match && Number(match[2]) > 0) {
         const fraction = Math.max(0, Math.min(1, Number(match[1]) / Number(match[2])));

@@ -41,6 +41,9 @@ function installStyles(documentRef: Document): void {
 .block-initiative-app .bi-hp-direct .bi-field,.block-initiative-app .bi-hp-adjust .bi-field{min-width:0}
 .block-initiative-app .bi-hp-direct input{width:5.5rem;max-width:5.5rem}
 .block-initiative-app .bi-hp-direct-slash{align-self:end;padding:0 .05rem .45rem;font-weight:700;opacity:.7}
+.block-initiative-app .bi-hp-temporary{display:grid;gap:.2rem;grid-template-columns:minmax(0,1fr) 5.5rem;align-items:center}
+.block-initiative-app .bi-hp-temporary input{width:100%;min-width:0}
+.block-initiative-app .bi-hp-temporary small{grid-column:1/-1;font-size:.72rem}
 .block-initiative-app .bi-hp-adjust{display:flex;gap:.3rem;align-items:end}
 .block-initiative-app .bi-hp-adjust .bi-field{width:5.5rem;flex:0 0 5.5rem}
 .block-initiative-app .bi-hp-adjust input{width:5.5rem;max-width:5.5rem;text-align:center}
@@ -80,11 +83,12 @@ function enhanceSetupPanel(panel: HTMLElement): void {
     const fields = Array.from(grid.querySelectorAll<HTMLElement>(":scope > .bi-field"));
     const max = findField(fields, "max-hp", "Max HP");
     const current = findField(fields, "current-hp", "Current HP");
-    if (!current || !max) return;
+    const temporary = findField(fields, "temporary-hp", "Temporary HP");
+    if (!current || !max || !temporary) return;
 
     syncFullHealthDefault(current, max);
     panel.dataset.compactHealthReady = "true";
-    const editor = buildHealthEditor(current, max);
+    const editor = buildHealthEditor(current, max, temporary);
     const summary = editor.querySelector<HTMLButtonElement>("[data-role='hp-summary']");
     if (summary) summary.title = "Current HP defaults to Max HP. Click to override starting HP or adjust it.";
     grid.replaceChildren(editor);
@@ -98,10 +102,11 @@ function enhanceHealthRow(row: HTMLElement): void {
     const fields = Array.from(controls.querySelectorAll<HTMLElement>(":scope > .bi-field"));
     const current = findField(fields, "current-hp", "Current HP");
     const max = findField(fields, "max-hp", "Max HP");
-    if (!current || !max) return;
+    const temporary = findField(fields, "temporary-hp", "Temporary HP");
+    if (!current || !max || !temporary) return;
 
     row.dataset.compactHealthReady = "true";
-    controls.replaceWith(buildHealthEditor(current, max, true, row.dataset.combatantId));
+    controls.replaceWith(buildHealthEditor(current, max, temporary, true, row.dataset.combatantId));
 }
 
 function syncFullHealthDefault(current: HTMLElement, max: HTMLElement): void {
@@ -144,7 +149,7 @@ function syncFullHealthDefault(current: HTMLElement, max: HTMLElement): void {
     }
 }
 
-function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDamage = false, combatantId?: string): HTMLElement {
+function buildHealthEditor(current: HTMLElement, max: HTMLElement, temporary: HTMLElement, allowSheetDamage = false, combatantId?: string): HTMLElement {
     renameLabel(current, "Current HP");
     renameLabel(max, "Max HP");
 
@@ -205,7 +210,14 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
     const adjust = document.createElement("div");
     adjust.className = "bi-hp-adjust";
     adjust.append(amount, subtract, add);
-    popover.append(direct, adjust);
+    temporary.classList.add("bi-hp-temporary");
+    const temporaryInput = temporary.querySelector<HTMLInputElement>("input")!;
+    temporaryInput.setAttribute("aria-label", "Temporary HP");
+    const tempHelp = document.createElement("small");
+    tempHelp.className = "bi-note";
+    tempHelp.textContent = "Optional damage buffer. Set or replace manually; damage spends it before current HP.";
+    temporary.append(tempHelp);
+    popover.append(direct, temporary, adjust);
     let sheetDamageStaged = false;
     const sheetStatus = document.createElement("div");
     if (allowSheetDamage) {
@@ -238,13 +250,15 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
 
     const currentInput = current.querySelector<HTMLInputElement>("input[type='number']");
     const maxInput = max.querySelector<HTMLInputElement>("input[type='number']");
-    const updateSummary = () => setSummary(summary, currentInput, maxInput);
+    const updateSummary = () => setSummary(summary, currentInput, maxInput, temporaryInput);
     updateSummary();
 
     currentInput?.addEventListener("input", updateSummary);
     currentInput?.addEventListener("change", () => { updateSummary(); requestEnhancement(); });
     maxInput?.addEventListener("input", updateSummary);
     maxInput?.addEventListener("change", updateSummary);
+    temporaryInput.addEventListener("input", updateSummary);
+    temporaryInput.addEventListener("change", () => { updateSummary(); requestEnhancement(); });
 
     summary.onclick = event => {
         event.stopPropagation();
@@ -260,7 +274,7 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
 
     popover.addEventListener("pointerdown", event => event.stopPropagation());
     subtract.onclick = () => {
-        if (applyAdjustment(current, max, amountInput, -1, combatantId) && sheetDamageStaged) {
+        if (applyAdjustment(current, max, temporaryInput, amountInput, -1, combatantId) && sheetDamageStaged) {
             sheetDamageStaged = false;
             amountInput.value = "";
             sheetStatus.textContent = "Applied to this combatant.";
@@ -268,7 +282,7 @@ function buildHealthEditor(current: HTMLElement, max: HTMLElement, allowSheetDam
         updateSummary();
     };
     add.onclick = () => {
-        applyAdjustment(current, max, amountInput, 1);
+        applyAdjustment(current, max, temporaryInput, amountInput, 1);
         updateSummary();
     };
 
@@ -282,10 +296,13 @@ function closeAllEditors(documentRef: Document): void {
     }
 }
 
-function setSummary(summary: HTMLElement, currentInput: HTMLInputElement | null, maxInput: HTMLInputElement | null): void {
+function setSummary(summary: HTMLElement, currentInput: HTMLInputElement | null, maxInput: HTMLInputElement | null, temporaryInput: HTMLInputElement): void {
     const current = displayValue(currentInput?.value ?? "");
     const max = displayValue(maxInput?.value ?? "");
-    const next = `${current} / ${max}`;
+    const base = `${current} / ${max}`;
+    summary.dataset.baseHp = base;
+    const buffer = parseBoundedNumber(temporaryInput.value, NON_NEGATIVE_TRACKER_LIMITS) ?? 0;
+    const next = buffer > 0 ? `${base} +${buffer} temp` : base;
     if (summary.textContent !== next) summary.textContent = next;
 }
 
@@ -294,7 +311,7 @@ function displayValue(value: string): string {
     return trimmed === "" ? "—" : trimmed;
 }
 
-function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amountInput: HTMLInputElement, direction: -1 | 1, combatantId?: string): boolean {
+function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, temporaryInput: HTMLInputElement, amountInput: HTMLInputElement, direction: -1 | 1, combatantId?: string): boolean {
     const currentInput = currentField.querySelector<HTMLInputElement>("input[type='number']");
     const maxInput = maxField.querySelector<HTMLInputElement>("input[type='number']");
     if (!currentInput) return false;
@@ -319,10 +336,19 @@ function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amoun
     const base = current !== null
         ? current
         : fallbackMax ?? 0;
+    // The optional buffer absorbs damage without increasing base/max HP.
+    // A DM chooses when to grant/replace/remove it; healing never replenishes it.
+    const buffer = parseBoundedNumber(temporaryInput.value, NON_NEGATIVE_TRACKER_LIMITS) ?? 0;
+    const absorbed = direction < 0 ? Math.min(buffer, amount) : 0;
+    if (absorbed > 0) {
+        temporaryInput.value = String(buffer - absorbed);
+        temporaryInput.dispatchEvent(new Event("input", { bubbles: true }));
+        temporaryInput.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     let next = direction < 0
         ? Math.max(
             TRACKER_LIMITS.min,
-            base - amount)
+            base - (amount - absorbed))
         : Math.min(
             TRACKER_LIMITS.max,
             base + amount);
@@ -333,6 +359,7 @@ function applyAdjustment(currentField: HTMLElement, maxField: HTMLElement, amoun
 
     // Only an explicit runtime damage adjustment records a follow-up hit.
     // Restoring saved HP or seeding a statblock must never trigger checks.
+    // Damage absorbed by temporary HP is still an explicitly recorded hit.
     if(direction<0&&combatantId&&amount>0&&recordFollowUpDamage(combatantId,amount)){
         window.dispatchEvent(new Event("block-initiative:combat-state-change"));
         requestEnhancement();

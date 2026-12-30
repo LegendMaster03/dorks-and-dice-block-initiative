@@ -42,6 +42,7 @@ test("health controls bind by semantic field identity instead of visible labels"
       <label>Current hit points</label>
       <input type="number" data-combat-field="current-hp">
     </div>
+    <div class="bi-field" data-combat-field="temporary-hp"><label>Temporary HP</label><input type="number" data-combat-field="temporary-hp"></div>
   </div>
 </section>`;
 
@@ -193,6 +194,7 @@ test("compact HP damage can enter negative hit points", async () => {
       <label>Current HP</label>
       <input type="number" data-combat-field="current-hp" value="2">
     </div>
+    <div class="bi-field" data-combat-field="temporary-hp"><label>Temporary HP</label><input type="number" data-combat-field="temporary-hp"></div>
   </div>
 </section>`;
 
@@ -212,6 +214,23 @@ test("compact HP damage can enter negative hit points", async () => {
 
     const current = root.querySelector("input[data-combat-field='current-hp']");
     assert.equal(current.value, "-3");
+    current.value = "8";
+    const buffer = root.querySelector("input[data-combat-field='temporary-hp']");
+    buffer.value = "6";
+    buffer.dispatchEvent(new Event("input", {bubbles:true}));
+    assert.equal(editor.querySelector("[data-role='hp-summary']").textContent, "8 / 10 +6 temp");
+    amount.value = "4";
+    subtract.click();
+    assert.equal(current.value, "8");
+    assert.equal(buffer.value, "2");
+    amount.value = "5";
+    subtract.click();
+    assert.equal(current.value, "5");
+    assert.equal(buffer.value, "0");
+    amount.value = "99";
+    editor.querySelector('[aria-label="Add HP modifier"]').click();
+    assert.equal(current.value, "10");
+    assert.equal(buffer.value, "0");
 });
 
 
@@ -317,6 +336,7 @@ test("the target receives a staged typed roll, and only subtract changes its HP"
     const fields = id => `<article class="bi-health-row" data-combatant-id="${id}"><div class="bi-combat-controls">
       <div class="bi-field" data-combat-field="current-hp"><label>Current HP</label><input type="number" data-combat-field="current-hp" value="11"></div>
       <div class="bi-field" data-combat-field="max-hp"><label>Max HP</label><input type="number" data-combat-field="max-hp" value="11"></div>
+      <div class="bi-field" data-combat-field="temporary-hp"><label>Temporary HP</label><input type="number" data-combat-field="temporary-hp"></div>
     </div></article>`;
     root.innerHTML = fields("wolf") + fields("other");
     window.localStorage = new Map();

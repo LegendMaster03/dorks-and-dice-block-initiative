@@ -1,5 +1,6 @@
 /** Encounter-local additions and replacements; catalog records remain immutable. */
 import { explicitFormula, signedModifier, type ReferenceEntry, type ReferenceSection, type ReferencePool } from "./monster-reference-content.js";
+import { manualTextRolls } from "./manual-reference-paste.js";
 import type { MonsterCombatStats } from "./monster-combat-stats.js";
 
 export interface ManualReference {
@@ -55,8 +56,19 @@ export function applyManualReferences(stats: MonsterCombatStats, entries: Manual
             const modifier = Number(row.modifier);
             if (Math.abs(modifier) <= 10000) entry.rolls!.push({ label: signedModifier(modifier) + " check", modifier });
         }
+        if (key(row.section)==="skills" && !row.modifier && /^[+-]?\d+$/.test(row.text.trim())) {
+            const modifier=Number(row.text);
+            if(Number.isSafeInteger(modifier)&&Math.abs(modifier)<=10000)
+                entry.rolls!.push({label:signedModifier(modifier)+" check",modifier});
+        }
         const formula = explicitFormula(row.formula);
         if (formula) entry.rolls!.push(formula);
+        // If the user did not override a roll, expose the explicit notation
+        // already present in their copied text rather than making them retype it.
+        for (const roll of manualTextRolls(row.text)) {
+            if ((!roll.dice && row.modifier) || (roll.dice && row.formula)) continue;
+            entry.rolls!.push(roll);
+        }
         // Preserve source links/rolls only when the source description itself is unchanged.
         if (old && old.text === row.text) {
             entry.links = old.links;
@@ -74,6 +86,22 @@ export function applyManualReferences(stats: MonsterCombatStats, entries: Manual
                 name: row.name, maximum, recovery: row.recovery || "DM controlled" };
             if (existing >= 0) pools[existing] = pool; else pools.push(pool);
         }
+    }
+    // Only an explicitly defined shared legendary pool activates these
+    // options. A named cost is preserved; ordinary legendary actions cost one.
+    // Mythic options remain DM-controlled and are identified as such.
+    const legendaryIndex=pools.findIndex(pool=>key(pool.name)==="legendary actions");
+    if(legendaryIndex>=0&&entries.some(row=>["legendary actions","mythic actions","limited uses"].includes(key(row.section)))){
+        const pool=pools[legendaryIndex];
+        const options=sections.filter(section=>["legendary actions","mythic actions"].includes(key(section.title)))
+            .flatMap(section=>section.entries.flatMap(entry=>{
+                if(!entry.name.trim())return [];
+                const named=/\(Costs? (\d+) (?:Actions?|Uses?)\)/i.exec(entry.name);
+                const cost=named?Number(named[1]):1;
+                if(!Number.isSafeInteger(cost)||cost<1||cost>pool.maximum)return [];
+                return [{label:(key(section.title)==="mythic actions"?"Mythic · ":"")+entry.name+(named?"":" (1 action)"),cost}];
+            }));
+        if(options.length)pools[legendaryIndex]={...pool,spends:options};
     }
     if (notes.trim()) sections.unshift({ title: "Encounter notes", entries: [{ name: "", text: notes.trim().slice(0, 5000) }] });
     return { ...stats, referenceSections: sections.filter(s => s.entries.length), attacks, referencePools: pools };

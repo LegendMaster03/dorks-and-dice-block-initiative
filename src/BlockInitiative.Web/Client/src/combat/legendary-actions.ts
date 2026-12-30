@@ -64,6 +64,11 @@ export function syncLegendaryActionState(
         return;
     }
 
+    if (card.dataset.structuredLegendary === "true" && !readLegendaryActionRuntime(combatant.id)) {
+        removeEncounterCardState(card, "legendary");
+        return;
+    }
+
     let panel = getEncounterCardSlot(card, "state")?.querySelector<HTMLElement>(":scope > [data-card-state=\'legendary\']") ?? null;
     if (!panel) {
         const state = states.get(combatant.id) ?? {
@@ -75,6 +80,20 @@ export function syncLegendaryActionState(
         panel = renderLegendaryActions(state);
     }
     mountEncounterCardState(card, "legendary", panel);
+    const summary=panel.querySelector("summary");
+    if(summary)summary.textContent=card.dataset.structuredLegendary==="true"?"Legacy legendary notes":"Legendary Actions";
+}
+
+/** The authored/shared pool supersedes an empty legacy tracker. Existing
+ * manually entered notes and remaining uses are never silently discarded. */
+export function updateLegendaryReferenceAvailability(card:HTMLElement,combatantId:string,structured:boolean):void{
+    card.dataset.structuredLegendary=String(structured);
+    const panel=getEncounterCardSlot(card,"state")?.querySelector<HTMLElement>("[data-card-state='legendary']");
+    if(structured&&!readLegendaryActionRuntime(combatantId)){
+        removeEncounterCardState(card,"legendary");return;
+    }
+    const summary=panel?.querySelector("summary");
+    if(summary)summary.textContent=structured?"Legacy legendary notes":"Legendary Actions";
 }
 
 function renderLegendaryActions(

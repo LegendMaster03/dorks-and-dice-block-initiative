@@ -255,3 +255,17 @@ test("linked spell reference favors readable structured rules and explicit rolls
     assert.ok(lines.some(l=>l.rolls.some(r=>r.label==="8d6")));
     assert.ok(!lines.some(l=>l.text.includes("Duplicate text")||l.text.includes("srd-5.1")));
 });
+
+test("batch reference entry preserves sections, multicomponent dice and explicit counters", async () => {
+    const { parseReferencePaste, manualTextRolls } = await import("../.test-dist/roster/manual-reference-paste.js");
+    const { applyManualReferences } = await import("../.test-dist/roster/manual-reference-model.js");
+    const parsed = parseReferencePaste("[Actions]\nArc | +5 to hit. Hit: 7 (2d6) fire damage plus 7 (2d6) cold damage.\n  Reach 10 feet.\n[Limited uses]\nExtra actions | 3 | Start of turn");
+    assert.deepEqual(parsed.errors, []);
+    assert.equal(parsed.entries[0].text, "+5 to hit. Hit: 7 (2d6) fire damage plus 7 (2d6) cold damage.\nReach 10 feet.");
+    assert.deepEqual(manualTextRolls(parsed.entries[0].text).map(roll=>roll.label), ["+5 to hit","2d6 fire","2d6 cold"]);
+    const stats = applyManualReferences({}, parsed.entries.map((entry,i)=>({id:String(i),...entry})));
+    assert.deepEqual(stats.referenceSections[0].entries[0].rolls.map(roll=>roll.label), ["+5 to hit","2d6 fire","2d6 cold"]);
+    assert.equal(stats.referencePools[0].maximum,3);
+    assert.ok(parseReferencePaste("Unstructured paragraph with no entry separator").errors.length);
+    assert.deepEqual(manualTextRolls("Invalid 101d6 and 2d1001."),[]);
+});

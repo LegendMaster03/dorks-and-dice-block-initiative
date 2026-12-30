@@ -131,6 +131,11 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  await editor.locator('[data-reference-field="formula"]').fill("2d6+1");
  await editor.locator('[data-reference-field="maximum"]').fill("2");
  await editor.locator('[data-quick-stat="combat-notes"]').fill("Test-only encounter note.");
+ await editor.getByRole("button",{name:"Paste multiple reference entries"}).click();
+ await editor.getByRole("textbox",{name:"Pasted combat references"}).fill("[Actions]\nMixed blast | +4 to hit. Hit: 7 (2d6) fire damage plus 7 (2d6) cold damage.\n[Legendary actions]\nBurst (Costs 2 Actions) | A test action.\nStep | A test movement.\n[Limited uses]\nSpecial uses | 2 | Short rest\nLegendary actions | 3 | Start of turn");
+ await editor.getByRole("button",{name:"Review pasted entries"}).click();
+ await editor.getByRole("button",{name:"Add 5 pasted entries"}).click();
+
  await setup.getByRole("button",{name: /Standard Initiative/}).click();
  await setup.locator('[data-role="enemy-method"]').selectOption("individual");
  await setup.locator('[data-action="preview"]').click();
@@ -191,6 +196,21 @@ assert.ok(["127.0.0.1","localhost","[::1]"].includes(new URL(base).hostname));
  assert.match(await page.evaluate(()=>document.activeElement?.textContent),/Arcane Bolt/);
  await inspector.getByRole("button",{name:"Jump to Spells",exact:true}).click();
  assert.match(await page.evaluate(()=>document.activeElement?.textContent),/Spellcasting/);
+ await inspector.getByRole("button",{name:"Roll Mixed blast: 2d6 fire"}).waitFor();
+ await inspector.getByRole("button",{name:"Roll Mixed blast: 2d6 cold"}).waitFor();
+ await inspector.getByRole("button",{name:"Roll Mixed blast: 2d6 fire"}).click();
+ await inspector.getByRole("button",{name:"Roll Mixed blast: 2d6 cold"}).click();
+ assert.match(await inspector.locator(".bi-reference-roll-result").filter({hasText:"2d6 fire"}).innerText(),/Mixed blast: .* = \d+/);
+ assert.match(await inspector.locator(".bi-reference-roll-result").filter({hasText:"2d6 cold"}).innerText(),/Mixed blast: .* = \d+/);
+
+ assert.match(await inspector.locator(".bi-reference-pool").filter({hasText:"Special uses"}).innerText(),/2 \/ 2/);
+ const shared=inspector.locator(".bi-reference-pool").filter({hasText:"Legendary actions"});
+ await shared.getByRole("combobox",{name:"Legendary actions cost"}).selectOption({label:"Burst (Costs 2 Actions)"});
+ await shared.getByRole("button",{name:"Spend Legendary actions"}).click();
+ assert.match(await shared.innerText(),/1 \/ 3/);
+ assert.ok(await shared.getByRole("button",{name:"Spend Legendary actions"}).isDisabled());
+ assert.equal(await inspector.locator(".bi-legendary-actions").count(),0);
+
  const mageText=await inspector.innerText();
  for(const label of ["Armor Class","Arcane Bolt","Shock Wave","Parry","Spellcasting","Level 1 spell slots","Arcana"])assert.ok(mageText.includes(label),label);
  for(const label of ["Exposed Touch","Fortitude","Reflex"])assert.ok(!mageText.includes(label),label);
